@@ -5,35 +5,13 @@ import getSource from '@/app/lib/utils/getSource';
 import getProtection from '@/app/lib/utils/getProtegtion';
 import MiniMap from './MiniMap';
 import JsonLd from './JsonLd';
+import {
+  getCommonsImageInfo,
+  EMPTY_IMAGE_INFO,
+  type CommonsImageInfo,
+} from '@/app/lib/server/upstream';
 
-const COMMONS_API = '/_api/ru_monument_image';
-
-async function getImageInfo(image: string) {
-  try {
-    const response = await fetch(`${COMMONS_API}?image=${image}`, {
-      next: { revalidate: 86400 },
-    });
-
-    if (!response.ok) return { imageUrl: null, author: null, date: null, license: null };
-
-    const text = await response.text();
-    const fileUrlMatch = text.match(/<file[^>]*>([^<]+)<\/file>/);
-    const authorMatch = text.match(/<author[^>]*>([^<]+)<\/author>/);
-    const dateMatch = text.match(/<date[^>]*>([^<]+)<\/date>/);
-    const licenseMatch = text.match(/<license[^>]*>\s*<name>([^<]+)<\/name>/);
-
-    return {
-      imageUrl: fileUrlMatch?.[1] || null,
-      author: authorMatch?.[1] || null,
-      date: dateMatch?.[1] || null,
-      license: licenseMatch?.[1] || null,
-    };
-  } catch {
-    return { imageUrl: null, author: null, date: null, license: null };
-  }
-}
-
-function buildJsonLd(info: InfoInterface) {
+function buildJsonLd(info: InfoInterface, photoUrl: string | null) {
   return {
     '@context': 'https://schema.org',
     '@type': 'LandmarksOrHistoricalBuildings',
@@ -50,7 +28,7 @@ function buildJsonLd(info: InfoInterface) {
       latitude: info.lat,
       longitude: info.long,
     },
-    ...(info.image ? { photo: `https://upload.wikimedia.org/wikipedia/commons/3/3a/${info.image}` } : {}),
+    ...(photoUrl ? { photo: photoUrl } : {}),
     ...(info.wiki
       ? { sameAs: `https://ru.wikipedia.org/wiki/${info.wiki}` }
       : {}),
@@ -70,14 +48,18 @@ export default async function MonumentPage({ info }: MonumentPageProps) {
     district: info.district,
   });
 
-  let imageData = null;
+  let imageData: CommonsImageInfo = EMPTY_IMAGE_INFO;
   if (info.image) {
-    imageData = await getImageInfo(info.image);
+    try {
+      imageData = await getCommonsImageInfo(info.image);
+    } catch {
+      // фото не критично: страница объекта должна рендериться без него
+    }
   }
 
   return (
     <>
-      <JsonLd data={buildJsonLd(info)} />
+      <JsonLd data={buildJsonLd(info, imageData.imageUrl)} />
       <main id="main-content" className="min-h-screen">
         <MiniMap lat={info.lat} long={info.long} name={info.name} />
 

@@ -1,26 +1,18 @@
-import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { RESOURCE, BASE_URL, DEFAULT_LAT, DEFAULT_LON } from '@/app/lib/constants/map';
+import { BASE_URL, DEFAULT_LAT, DEFAULT_LON } from '@/app/lib/constants/map';
 import type { InfoInterface } from '@/app/lib/interfaces/FullInfo';
 import MonumentPage from '@/app/components/MonumentPage';
 import JsonLd from '@/app/components/JsonLd';
 import { getLogger } from '@/app/lib/logger';
+import {
+  getMonumentInfo,
+  getCommonsImageInfo,
+  EMPTY_IMAGE_INFO,
+  MonumentNotFoundError,
+} from '@/app/lib/server/upstream';
 
 const logger = getLogger('MonumentPage');
-
-const getMonumentInfo = cache(async (id: string): Promise<InfoInterface> => {
-  const response = await fetch(`${BASE_URL}${RESOURCE}?id=${id}`, {
-    next: { revalidate: 86400 },
-  });
-
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-
-  const text = await response.text();
-  return JSON.parse(text);
-});
 
 interface MonumentPageProps {
   params: Promise<{ id: string }>;
@@ -37,6 +29,15 @@ export async function generateMetadata({ params }: MonumentPageProps): Promise<M
         ? `Адрес: ${info.address}`
         : 'Объект культурного наследия России';
 
+    let ogImage = EMPTY_IMAGE_INFO.imageUrl;
+    if (info.image) {
+      try {
+        ogImage = (await getCommonsImageInfo(info.image)).imageUrl;
+      } catch {
+        // og-картинка не критична: сбой Commons не должен ломать метаданные
+      }
+    }
+
     return {
       title: info.name || 'Объект культурного наследия',
       description,
@@ -47,17 +48,15 @@ export async function generateMetadata({ params }: MonumentPageProps): Promise<M
         title: info.name || 'Объект культурного наследия',
         description,
         url: `${BASE_URL}/${id}`,
-        images: info.image
-          ? [{ url: `/_api/ru_monument_image?image=${info.image}` }]
-          : [{ url: '/heritagemap.png', width: 512, height: 512 }],
+        images: ogImage
+          ? [{ url: ogImage }]
+          : [{ url: `${BASE_URL}/heritagemap.png`, width: 512, height: 512 }],
       },
       twitter: {
-        card: info.image ? 'summary_large_image' : 'summary',
+        card: ogImage ? 'summary_large_image' : 'summary',
         title: info.name || 'Объект культурного наследия',
         description,
-        images: info.image
-          ? [`/_api/ru_monument_image?image=${info.image}`]
-          : ['/heritagemap.png'],
+        images: ogImage ? [ogImage] : [`${BASE_URL}/heritagemap.png`],
       },
     };
   } catch {
@@ -93,14 +92,23 @@ function buildBreadcrumbJsonLd(id: string, info: InfoInterface) {
 export default async function MonumentPageRoute({ params }: MonumentPageProps) {
   const { id } = await params;
 
+  // id числовой по природе данных (идентификаторы КН); отсекает мусорные пути вида /wp-login.php
+  if (!/^\d+$/.test(id)) {
+    notFound();
+  }
+
   let info: InfoInterface;
 
   try {
     info = await getMonumentInfo(id);
   } catch (err) {
+    if (err instanceof MonumentNotFoundError) {
+      notFound();
+    }
     const error = err instanceof Error ? err : new Error(String(err));
     logger.error({ id, err: error }, 'Ошибка загрузки памятника');
-    notFound();
+    // Транзиентный сбой upstream: 500 (error.tsx), а не 404 - краулеры пережидают 5xx, 404 выкидывают из индекса
+    throw error;
   }
 
   if (!info?.lat || !info?.long) {
