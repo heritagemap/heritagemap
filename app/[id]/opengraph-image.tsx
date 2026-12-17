@@ -1,22 +1,20 @@
 import { ImageResponse } from 'next/og';
-import { cache } from 'react';
-import { RESOURCE } from '@/app/lib/constants/map';
+import { getMonumentInfo, MonumentNotFoundError } from '@/app/lib/server/upstream';
 
-export const runtime = 'edge';
-
-const getMonumentData = cache(async (id: string) => {
-  const response = await fetch(`${RESOURCE}?id=${id}`, {
-    next: { revalidate: 86400 },
-  });
-
-  if (!response.ok) return null;
-  const text = await response.text();
-  return JSON.parse(text);
-});
-
+// nodejs runtime: edge не умеет unstable_cache/абсолютные fetch в либе upstream;
+// прежний edge-вариант с относительным fetch всегда падал 500
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const info = await getMonumentData(id);
+
+  let info;
+  try {
+    info = await getMonumentInfo(id);
+  } catch (err) {
+    if (err instanceof MonumentNotFoundError) {
+      return new Response('Not Found', { status: 404 });
+    }
+    return new Response('Service Unavailable', { status: 503 });
+  }
 
   if (!info?.name) {
     return new Response('Not Found', { status: 404 });
@@ -99,6 +97,8 @@ export const size = {
   width: 1200,
   height: 630,
 };
+
+export const revalidate = 86400;
 
 export const contentType = 'image/png';
 
