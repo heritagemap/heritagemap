@@ -31,8 +31,9 @@ jobs:
           repo='${{ github.repository }}'
           deadline=$(( $(date +%s) + 1500 ))
           while :; do
-            rows=$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100" \
-              --jq '.check_runs[] | select(.name == "CI" or .name == "E2E Tests") | .name + "/" + .status + "/" + (.conclusion // "")' 2>/dev/null || true)
+            rows=$(gh run list -R "$repo" --commit "$sha" --limit 50 \
+              --json workflowName,status,conclusion \
+              --jq '.[] | select(.workflowName == "CI" or .workflowName == "E2E Tests") | .workflowName + "/" + .status + "/" + (.conclusion // "-")')
             ci=$(printf '%s\n' "$rows" | grep '^CI/completed/' | tail -1 || true)
             e2e=$(printf '%s\n' "$rows" | grep '^E2E Tests/completed/' | tail -1 || true)
             if [ "$ci" = "CI/completed/success" ] && [ "$e2e" = "E2E Tests/completed/success" ]; then
