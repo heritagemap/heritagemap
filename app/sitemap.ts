@@ -91,7 +91,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     });
 
-    for (const monument of result.monuments) {
+    // YC Serverless Containers: лимит тела ответа 3.5MB (issue #45) - срезаем до 300 id на город
+    for (const monument of result.monuments.slice(0, 300)) {
       if (!monument.id) continue;
       entries.push({
         url: `${BASE_URL}/${monument.id}`,
