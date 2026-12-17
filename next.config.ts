@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/_api/ru_monument_image',
-        destination: 'https://magnus-toolserver.toolforge.org/commonsapi.php',
+        destination: 'https://magnustools.toolforge.org/commonsapi.php',
       },
     ];
   },
