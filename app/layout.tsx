@@ -2,8 +2,6 @@ import type { Metadata } from 'next';
 import type { Viewport } from 'next';
 import './globals.css';
 import AlertProvider from '@/app/components/AlertProvider';
-import { SpeedInsights } from '@vercel/speed-insights/next';
-import { Analytics } from '@vercel/analytics/next';
 import YandexMetrika from '@/app/components/YandexMetrika';
 import JsonLd from '@/app/components/JsonLd';
 import { BASE_URL } from '@/app/lib/constants/map';
@@ -105,8 +103,6 @@ export default function RootLayout({
         <JsonLd data={websiteJsonLd} />
         <JsonLd data={organizationJsonLd} />
         <AlertProvider>{children}</AlertProvider>
-        <SpeedInsights />
-        <Analytics />
         <YandexMetrika />
       </body>
     </html>
