@@ -8,6 +8,10 @@ on:
       - '**.md'
       - 'e2e/**'
 
+permissions:
+  contents: read
+  actions: read
+
 concurrency:
   group: deploy-yc
   cancel-in-progress: false
@@ -17,6 +21,37 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+
+      - name: Wait for CI and E2E checks on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha='${{ github.sha }}'
+          repo='${{ github.repository }}'
+          deadline=$(( $(date +%s) + 1500 ))
+          while :; do
+            rows=$(gh api "repos/$repo/commits/$sha/check-runs?per_page=100" \
+              --jq '.check_runs[] | select(.name == "CI" or .name == "E2E Tests") | .name + "/" + .status + "/" + (.conclusion // "")' 2>/dev/null || true)
+            ci=$(printf '%s\n' "$rows" | grep '^CI/completed/' | tail -1 || true)
+            e2e=$(printf '%s\n' "$rows" | grep '^E2E Tests/completed/' | tail -1 || true)
+            if [ "$ci" = "CI/completed/success" ] && [ "$e2e" = "E2E Tests/completed/success" ]; then
+              echo "gates green: $ci, $e2e"
+              break
+            fi
+            case "$ci$e2e" in
+              *failure*|*cancelled*|*timed_out*)
+                echo "gate failed: CI=$ci E2E=$e2e"
+                exit 1
+                ;;
+            esac
+            if [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "timeout waiting for CI/E2E on $sha"; echo "$rows"
+              exit 1
+            fi
+            echo "waiting for gates: CI=$ci E2E=$e2e"
+            sleep 30
+          done
 
       - name: Login to YC Container Registry
         uses: yc-actions/yc-cr-login@v3
@@ -40,7 +75,7 @@ jobs:
         uses: yc-actions/yc-sls-container-deploy@v5
         with:
           yc-sa-json-credentials: ${{ secrets.YC_SA_KEY_JSON }}
-          container-name: heritagemap-prod
+          container-name: avdeev-heritagemap-prod-svc
           folder-id: b1gfntf8vh85no1oge8f
           revision-image-url: cr.yandex/crpd7cvincbs2boohddr/heritagemap:${{ github.sha }}
           revision-service-account-id: ajesbuc9fg2o4akgh39o
@@ -53,6 +88,13 @@ jobs:
         uses: yc-actions/yc-api-gateway-deploy@v3
         with:
           yc-sa-json-credentials: ${{ secrets.YC_SA_KEY_JSON }}
-          gateway-name: heritagemap-prod
+          gateway-name: avdeev-heritagemap-prod-apigw
           folder-id: b1gfntf8vh85no1oge8f
           spec-file: deploy/apigw-spec.yaml
+
+      - name: Smoke production
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 https://heritagemap.ru/privacy)
+          echo "smoke https://heritagemap.ru/privacy -> $code"
+          [ "$code" = "200" ]

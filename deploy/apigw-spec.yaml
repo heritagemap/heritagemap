@@ -1,6 +1,6 @@
 openapi: 3.0.0
 info:
-  title: heritagemap-prod
+  title: avdeev-heritagemap-prod-apigw
   version: 1.0.0
 x-yc-apigateway-integration:
   type: serverless_containers
