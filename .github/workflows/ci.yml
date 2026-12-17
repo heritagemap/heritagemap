@@ -12,10 +12,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Gitleaks (secret scan)
-        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+      - name: Betterleaks (secret scan)
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BL_VERSION: "2.0.3"
+          BL_SHA256: "08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac"
+        run: |
+          curl -sSfL "https://github.com/betterleaks/betterleaks/releases/download/v${BL_VERSION}/betterleaks_${BL_VERSION}_linux_x64.tar.gz" -o /tmp/betterleaks.tar.gz
+          echo "${BL_SHA256}  /tmp/betterleaks.tar.gz" | shasum -a 256 -c -
+          tar -xzf /tmp/betterleaks.tar.gz -C /tmp
+          /tmp/betterleaks git . --redact
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
