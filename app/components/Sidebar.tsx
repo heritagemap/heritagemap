@@ -8,6 +8,8 @@ import getSource, { SOURCE } from '@/app/lib/utils/getSource';
 import getProtection from '@/app/lib/utils/getProtegtion';
 import { RESOURCE } from '@/app/lib/constants/map';
 import { getLogger } from '@/app/lib/logger';
+import { GOALS, reachGoal } from '@/app/lib/analytics';
+import { useAlert } from './AlertProvider';
 
 import FullInfo from './FullInfo';
 import {
@@ -30,9 +32,33 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ id, onClose }: SidebarProps) {
+  const alert = useAlert();
   const [loading, setLoading] = useState(false);
   const [info, setInfo] = useState<InfoInterface | undefined>(undefined);
   const [source, setSource] = useState<string>(SOURCE);
+
+  const handleShare = async () => {
+    const url = `${window.location.origin}/${id}`;
+    const shareData = {
+      title: info?.name ?? 'Объект культурного наследия',
+      url,
+    };
+
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(url);
+        alert.show('Ссылка на объект скопирована');
+      }
+      reachGoal(GOALS.shareObject);
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') return;
+      const error = err instanceof Error ? err : new Error(String(err));
+      logger.warn({ err: error }, 'Не удалось поделиться ссылкой');
+    }
+  };
+
 
   useEffect(() => {
     const abortController = new AbortController();
@@ -98,6 +124,15 @@ export default function Sidebar({ id, onClose }: SidebarProps) {
           className="absolute top-1 right-1 w-12 h-12 bg-transparent border-0 cursor-pointer opacity-80 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1"
         >
           <Close />
+        </button>
+
+        <button
+          type="button"
+          onClick={handleShare}
+          aria-label="Поделиться ссылкой"
+          className="absolute top-1 right-[52px] w-12 h-12 bg-transparent border-0 cursor-pointer opacity-80 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1"
+        >
+          <LinkIcon />
         </button>
       </div>
 

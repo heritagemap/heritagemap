@@ -53,10 +53,10 @@ describe('Sidebar', () => {
     render(<Sidebar id="abc123" onClose={mockClose} />);
 
     await waitFor(() => {
-      expect(screen.getByRole('button')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Закрыть' })).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
     expect(mockClose).toHaveBeenCalled();
   });
 });
