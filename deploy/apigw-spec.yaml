@@ -1,0 +1,22 @@
+openapi: 3.0.0
+info:
+  title: heritagemap-prod
+  version: 1.0.0
+x-yc-apigateway-integration:
+  type: serverless_containers
+  container_id: bba1dk9sd2kvstv1fq3v
+  service_account_id: ajesbuc9fg2o4akgh39o
+paths:
+  /:
+    x-yc-apigateway-any-method:
+      responses: {}
+  /{proxy+}:
+    x-yc-apigateway-any-method:
+      parameters:
+        - name: proxy
+          in: path
+          required: false
+          schema:
+            type: string
+            default: ''
+      responses: {}
