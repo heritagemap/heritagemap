@@ -12,9 +12,7 @@ async function mockHeritageInfo(page: Page) {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(monumentInfoFixture),
-    });
-  });
-}
+    });  });}
 
 async function mockHeritage(page: Page, body?: object) {
   await page.route(/\/_api\/heritage(?:\/|\?|$)/, async (route: Route) => {
@@ -22,9 +20,7 @@ async function mockHeritage(page: Page, body?: object) {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(body ?? monumentsFixture),
-    });
-  });
-}
+    });  });}
 
 test.describe('Map Interaction Tests (Mocked API)', () => {
   test('clicking marker opens sidebar with monument info', async ({ page }) => {
@@ -35,7 +31,6 @@ test.describe('Map Interaction Tests (Mocked API)', () => {
 
     const canvas = page.locator('.mapboxgl-canvas');
     await expect(canvas).toBeVisible({ timeout: 30000 });
-
     // Wait for markers to appear
     await page.waitForTimeout(2000);
 
@@ -53,7 +48,6 @@ test.describe('Map Interaction Tests (Mocked API)', () => {
     await expect(page.getByText('1500')).toBeVisible();
     await expect(page.getByText('Красная площадь, 1')).toBeVisible();
   });
-
   test('closing sidebar updates URL', async ({ page }) => {
     await mockHeritageInfo(page);
     await mockHeritage(page);
@@ -62,7 +56,6 @@ test.describe('Map Interaction Tests (Mocked API)', () => {
 
     const canvas = page.locator('.mapboxgl-canvas');
     await expect(canvas).toBeVisible({ timeout: 30000 });
-
     // Wait for sidebar content to load
     await page.waitForTimeout(3000);
 
@@ -79,7 +72,6 @@ test.describe('Map Interaction Tests (Mocked API)', () => {
     // URL should not contain /test-1
     await expect(page).toHaveURL(/\/lat\/55\.7522\/lon\/37\.6155\/zoom\/16\/?$/);
   });
-
   test('cluster button is visible and clickable', async ({ page }) => {
     await mockHeritageInfo(page);
 
@@ -96,7 +88,6 @@ test.describe('Map Interaction Tests (Mocked API)', () => {
 
     const canvas = page.locator('.mapboxgl-canvas');
     await expect(canvas).toBeVisible({ timeout: 30000 });
-
     await page.waitForTimeout(2000);
 
     // Cluster button should be visible
@@ -112,5 +103,20 @@ test.describe('Map Interaction Tests (Mocked API)', () => {
     // URL should contain higher zoom
     const url = page.url();
     expect(url).toContain('/zoom/');
+  });
+  test('search finds monument and opens sidebar', async ({ page }) => {
+    await mockHeritageInfo(page);
+    await mockHeritage(page);
+
+    await page.goto('/lat/55.7522/lon/37.6155/zoom/12');
+
+    const input = page.getByLabel('Поиск по объектам');
+    await expect(input).toBeVisible({ timeout: 30000 });
+
+    await input.fill('Тестовый собор');
+    await page.getByRole('button', { name: /Тестовый собор/ }).click();
+
+    // Sidebar opens with the selected monument
+    await expect(page.getByText('Тестовый собор')).toBeVisible();
   });
 });

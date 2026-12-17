@@ -15,6 +15,7 @@ import getBbox from '@/app/lib/utils/getBbox';
 import getRoute from '@/app/lib/utils/getRoute';
 import MonumentInterface from '@/app/lib/interfaces/Monument';
 import MarkerButton from './MarkerButton';
+import MonumentSearch from './MonumentSearch';
 import Sidebar from './Sidebar';
 import { useAlert } from './AlertProvider';
 import { getLogger } from '@/app/lib/logger';
@@ -306,6 +307,18 @@ export default function Map({ initialId }: { initialId?: string }) {
     [replaceUrl, selectedId, loadPointsWithDebounce],
   );
 
+  const handleSearchSelect = useCallback(
+    (monument: MonumentInterface) => {
+      const zoom = Math.max(MIN_ZOOM_LEVEL, viewState.zoom || MIN_ZOOM_LEVEL, 14);
+      setViewState({ longitude: monument.lon, latitude: monument.lat, zoom });
+      setSettledViewState({ longitude: monument.lon, latitude: monument.lat, zoom });
+      setSelectedId(monument.id);
+      replaceUrl({ latitude: monument.lat, longitude: monument.lon, zoom, id: monument.id });
+      loadPointsWithDebounce({ latitude: monument.lat, longitude: monument.lon, zoom });
+    },
+    [viewState.zoom, replaceUrl, setSelectedId, loadPointsWithDebounce],
+  );
+
   const markers = useMemo(() => {
     return clusters.map((feature) => {
       const [longitude, latitude] = feature.geometry.coordinates;
@@ -375,6 +388,8 @@ export default function Map({ initialId }: { initialId?: string }) {
         mapboxAccessToken={ACCESS_TOKEN}
       >
         <GeocoderControl accessToken={ACCESS_TOKEN} onResult={handleGeocoderResult} />
+
+        <MonumentSearch monuments={monuments} onSelect={handleSearchSelect} />
 
         <GeolocateControl
           positionOptions={{ enableHighAccuracy: true }}
