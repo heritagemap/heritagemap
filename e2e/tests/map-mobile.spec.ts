@@ -34,7 +34,7 @@ test.describe('Map Mobile Tests (Mocked API)', () => {
     await expect(canvas).toBeVisible({ timeout: 30000 });
 
     // Sidebar should be visible
-    const sidebar = page.locator('section');
+    const sidebar = page.locator('aside');
     await expect(sidebar).toBeVisible();
 
     // Check sidebar width is full viewport on mobile
@@ -50,7 +50,7 @@ test.describe('Map Mobile Tests (Mocked API)', () => {
     const canvas = page.locator('.mapboxgl-canvas');
     await expect(canvas).toBeVisible({ timeout: 30000 });
 
-    const sidebar = page.locator('section');
+    const sidebar = page.locator('aside');
     await expect(sidebar).toBeVisible();
 
     // Verify sidebar spans most of viewport height
@@ -67,7 +67,7 @@ test.describe('Map Mobile Tests (Mocked API)', () => {
 
     await expect(page.getByText('Тестовый собор')).toBeVisible();
 
-    const closeButton = page.locator('section button').first();
+    const closeButton = page.locator('aside button').first();
     await closeButton.click();
 
     await expect(page.getByText('Тестовый собор')).not.toBeVisible();
