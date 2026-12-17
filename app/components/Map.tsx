@@ -285,8 +285,36 @@ export default function Map({ initialId }: { initialId?: string }) {
 
   const handleClusterClick = useCallback(
     (clusterId: number, longitude: number, latitude: number) => {
-      const expansionZoom = supercluster.getClusterExpansionZoom(clusterId);
+      const expansionZoom = Math.min(supercluster.getClusterExpansionZoom(clusterId), 18);
       logger.debug({ clusterId, expansionZoom }, 'Клик по кластеру');
+
+      // zoom-to-cluster (#37): рамка по реальному разбросу листьев, а не прыжок в центр кластера
+      const leaves = supercluster.getLeaves(clusterId, 2000) as ClusterFeature[];
+
+      if (leaves.length > 0 && mapRef.current) {
+        let minLon = 180;
+        let maxLon = -180;
+        let minLat = 90;
+        let maxLat = -90;
+
+        for (const leaf of leaves) {
+          const [leafLon, leafLat] = leaf.geometry.coordinates;
+          minLon = Math.min(minLon, leafLon);
+          maxLon = Math.max(maxLon, leafLon);
+          minLat = Math.min(minLat, leafLat);
+          maxLat = Math.max(maxLat, leafLat);
+        }
+
+        mapRef.current.fitBounds(
+          [
+            [minLon, minLat],
+            [maxLon, maxLat],
+          ],
+          { padding: 60, maxZoom: expansionZoom, duration: 500 },
+        );
+        return;
+      }
+
       setViewState({ longitude, latitude, zoom: expansionZoom });
       setSettledViewState({ longitude, latitude, zoom: expansionZoom });
       replaceUrl({ latitude, longitude, zoom: expansionZoom, id: selectedId });

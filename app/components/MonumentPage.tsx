@@ -1,14 +1,16 @@
-import Image from 'next/image';
 import type { InfoInterface } from '@/app/lib/interfaces/FullInfo';
 import getStatus from '@/app/lib/utils/getStatus';
 import getSource from '@/app/lib/utils/getSource';
 import getProtection from '@/app/lib/utils/getProtegtion';
 import MiniMap from './MiniMap';
 import JsonLd from './JsonLd';
+import PhotoGallery from './PhotoGallery';
 import {
   getCommonsImageInfo,
+  getCommonsGallery,
   EMPTY_IMAGE_INFO,
   type CommonsImageInfo,
+  type GalleryPhoto,
 } from '@/app/lib/server/upstream';
 
 function buildJsonLd(info: InfoInterface, photoUrl: string | null) {
@@ -55,6 +57,17 @@ export default async function MonumentPage({ info }: MonumentPageProps) {
     } catch {
       // фото не критично: страница объекта должна рендериться без него
     }
+  }
+
+  let gallery: GalleryPhoto[] = [];
+  try {
+    gallery = await getCommonsGallery(info.name);
+  } catch {
+    // галерея не критична: страница объекта должна рендериться без неё
+  }
+
+  if (gallery.length === 0 && imageData.imageUrl) {
+    gallery = [{ thumb: imageData.imageUrl, full: imageData.imageUrl, title: info.image || '' }];
   }
 
   return (
@@ -108,27 +121,19 @@ export default async function MonumentPage({ info }: MonumentPageProps) {
             <p className="text-sm text-gray-500 mb-2">Адрес: {info.address}</p>
           )}
 
+          <PhotoGallery photos={gallery} alt={info.name || 'Фотография объекта культурного наследия'} />
+
           {imageData?.imageUrl && (
-            <div className="my-4">
-              <Image
-                src={imageData.imageUrl}
-                alt={info.name || 'Фотография объекта культурного наследия'}
-                width={640}
-                height={480}
-                className="rounded"
-                sizes="(max-width: 768px) 100vw, 640px"
-              />
-              <div className="text-xs text-gray-400 mt-1 space-x-1">
-                {imageData.license && (
-                  <span dangerouslySetInnerHTML={{ __html: imageData.license }} />
-                )}
-                {imageData.author && (
-                  <span dangerouslySetInnerHTML={{ __html: `${imageData.author},` }} />
-                )}
-                {imageData.date && (
-                  <span dangerouslySetInnerHTML={{ __html: imageData.date }} />
-                )}
-              </div>
+            <div className="text-xs text-gray-400 mt-1 space-x-1">
+              {imageData.license && (
+                <span dangerouslySetInnerHTML={{ __html: imageData.license }} />
+              )}
+              {imageData.author && (
+                <span dangerouslySetInnerHTML={{ __html: `${imageData.author},` }} />
+              )}
+              {imageData.date && (
+                <span dangerouslySetInnerHTML={{ __html: imageData.date }} />
+              )}
             </div>
           )}
 

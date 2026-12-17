@@ -105,3 +105,60 @@ export const getMonumentInfo = unstable_cache(fetchMonumentInfo, ['monument-info
 export const getCommonsImageInfo = unstable_cache(fetchCommonsImageInfo, ['commons-image'], {
   revalidate: IMAGE_CACHE_TTL_MS / 1000,
 });
+
+export interface GalleryPhoto {
+  thumb: string;
+  full: string;
+  title: string;
+}
+
+const COMMONS_SEARCH_API = 'https://commons.wikimedia.org/w/api.php';
+const GALLERY_LIMIT = 12;
+const GALLERY_TIMEOUT_MS = 8000;
+
+async function fetchCommonsGallery(name: string): Promise<GalleryPhoto[]> {
+  const params = new URLSearchParams({
+    action: 'query',
+    format: 'json',
+    formatversion: '2',
+    generator: 'search',
+    gsrsearch: name,
+    gsrnamespace: '6',
+    gsrlimit: String(GALLERY_LIMIT),
+    prop: 'imageinfo',
+    iiprop: 'url',
+    iiurlwidth: '640',
+  });
+
+  let response: Response;
+
+  try {
+    response = await fetch(`${COMMONS_SEARCH_API}?${params}`, {
+      headers: { 'User-Agent': 'heritagemap.ru/1.0 (https://heritagemap.ru)' },
+      signal: AbortSignal.timeout(GALLERY_TIMEOUT_MS),
+    });
+  } catch (err) {
+    throw new UpstreamUnavailableError(err instanceof Error ? err.message : String(err));
+  }
+
+  if (!response.ok) {
+    throw new UpstreamUnavailableError(`commons search HTTP ${response.status}`);
+  }
+
+  const data = (await response.json()) as {
+    query?: { pages?: { title: string; imageinfo?: { thumburl?: string; url?: string }[] }[] };
+  };
+
+  return (data.query?.pages || [])
+    .map((page) => ({
+      title: page.title,
+      thumb: page.imageinfo?.[0]?.thumburl || '',
+      full: page.imageinfo?.[0]?.url || '',
+    }))
+    .filter((photo) => photo.thumb && photo.full);
+}
+
+// Галерея не критична для страницы: ошибки отдаём наверх, кэшируем только удачные снимки
+export const getCommonsGallery = unstable_cache(fetchCommonsGallery, ['commons-gallery'], {
+  revalidate: IMAGE_CACHE_TTL_MS / 1000,
+});
