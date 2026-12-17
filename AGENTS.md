@@ -44,7 +44,7 @@ Configured in `next.config.ts` rewrites:
 
 - `/_api/heritage` → `heritage.toolforge.org/api/api.php`
 - `/_api/heritage_info` → `ru-monuments.toolforge.org/wikivoyage1.php`
-- `/_api/ru_monument_image` → `magnus-toolserver.toolforge.org/commonsapi.php`
+- `/_api/ru_monument_image` → `magnustools.toolforge.org/commonsapi.php`
 
 ## Toolchain Quirks
 
