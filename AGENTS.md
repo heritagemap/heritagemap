@@ -1,6 +1,7 @@
 # HeritageMap (Next.js)
 
-Next.js 16.2.4 + React 19 + TypeScript 5 + Tailwind CSS v4 + react-map-gl v8.
+Next.js 16.2.7 + React 19.2.7 + TypeScript 5 + Tailwind CSS v4 + react-map-gl v8.
+Прод: heritagemap.ru на YC Serverless (API Gateway + контейнер). Состояние проекта (timeline, хвосты, следующий шаг): паспорт в репо `avdeev-os` → `projects/personal/heritagemap.md`.
 
 ## Dev Commands
 
@@ -19,6 +20,65 @@ npm run e2e:ui        # Playwright with UI mode
 
 CI order: `tsc --noEmit` → `lint` → `test` → `build`. E2E workflow runs `build` then `e2e`.
 
+## Процесс разработки
+
+Владелец: Алексей Авдеев. Основной исполнитель - ИИ-агент (OpenCode). Соло-проект: ревью и мёрж - владелец, остальной цикл - агент.
+
+### Источники истины
+
+| Что | Где |
+| --- | --- |
+| Бэклог задач | GitHub issues (SSOT). Задача из чата → сначала issue, потом работа |
+| Состояние проекта | `avdeev-os/projects/personal/heritagemap.md` (паспорт) |
+| Инфраструктура прода | `deploy/apigw-spec.yaml`; YC-грабли и рецепты - user-skill `yandex-cloud-cli` |
+| Мониторинг | kuma 235-237 (реестр `kuma-monitors.md` в avdeev-os) |
+
+### Цикл задачи (по умолчанию)
+
+1. Единица работы - issue. Смежные мелкие issues можно везти одним PR (`Closes #A, closes #B`).
+2. Ветка `feat|fix/<номер>-<slug>` → PR в main. В описании PR: что, зачем, чем проверено.
+3. Локально до пуша, в порядке CI: `npx tsc --noEmit` → `npm run lint` → `npm test` → `npm run build`.
+4. На PR зелёные `CI` + `E2E Tests`. E2E локально без реального Mapbox-токена невозможен - это норма, гейт в CI.
+5. **Мёрж PR - единственная точка контроля владельца.** Всё после мёржа агент ведёт автономно.
+6. После мёржа: дождаться гейтов своего SHA → живая верификация → закрыть issue с отчётом → синк паспорта.
+
+### Hotfix-трек (прямой пуш в main)
+
+Допустим для: revert, точечный фикс прода, правки CI/workflows, docs. Локальный прогон обязателен так же, как в PR-треке; гейты своего SHA отрабатывают штатно. Коммит-месседж помечает причину. Контроль владельца - постфактум в GH UI.
+
+### Гейты и деплой
+
+- Пуш в main → `CI` + `E2E Tests` + `Deploy YC Serverless` (прод = heritagemap.ru).
+- Статусы: `gh run list --commit <sha>` по трём workflows. Check-runs API не использовать (нужен пермишен `checks:read`).
+- Финальный smoke: `GET /privacy` → 200 + живая проверка затронутых эндпоинтов.
+- Branch protection: required `CI` + `E2E Tests`; `enforce_admins` off - прямой пуш от admin проходит (осознанная hotfix-лазейка).
+
+### Живая верификация и закрытие
+
+- Верифицировать затронутую поверхность по живому проду (конкретные эндпоинты curl'ом), а не только 200 главной.
+- Issue закрывает агент с комментарием: что сделано, чем проверено, и почему выбранное решение (если была развилка).
+- Для закрытия нужен владелец (токены, DNS, внешние сервисы) → не закрывать: комментарий с точным запросом.
+
+### Синк доков (конец каждого цикла)
+
+- Паспорт avdeev-os: timeline-строка релиза, чек-листы хвостов, «Следующий шаг».
+- Этот AGENTS.md: секции Architecture / CI-CD / Quirks обновлять в том же изменении, если затронуты.
+
+### Откат
+
+- Код: `git revert` + прямой пуш в main (hotfix-трек) - деплой-поезд откатывает прод. Это самый быстрый путь.
+- Платформа: Vercel остаётся rollback-вариантом до 2027-01-22 (потом истекает его серт apex: откат потребует DNS + перевыпуска; детали в паспорте).
+
+### Owner-only (агенту не делать без явной команды)
+
+Mapbox-токен (ротация, URL restrictions) · DNS/Cloudflare · бюджет и квоты YC · доступы Vercel · коммуникации (TG-чат проекта).
+
+### Грабли окружения
+
+- YC-сборка: образ строго `linux/amd64` без attestations; standalone требует `HOSTNAME=0.0.0.0` и `PORT=8080`; лимит тела ответа 3.5MB. Подробности и логи: skill `yandex-cloud-cli` → `references/serverless.md`.
+- Локальная сеть к Toolforge/Wikimedia из РФ флапает: упавшие локально SSR-fetch/галереи - не баг кода; сверяться с продом/CI (там зелёное).
+- E2E требует реального `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` (секрет в GH).
+
 ## Runtime Requirements
 
 - Node.js >=24 (Volta pins `24.15.0`)
@@ -33,10 +93,12 @@ CI order: `tsc --noEmit` → `lint` → `test` → `build`. E2E workflow runs `b
   - `/lat/:lat/lon/:lon/zoom/:zoom/:id?` — main map page (`[[...slug]]` optional catch-all)
   - `/moscow`, `/saint-petersburg`, etc. — short city redirects from `app/lib/constants/shortLinks.ts`
 - **Map page** (`app/lat/.../page.tsx`): async Server Component rendering `Map` (client) + optional `Sidebar`
-- **Map** (`app/components/Map.tsx`): client component using `react-map-gl/mapbox`, manual `supercluster` clustering
-- **Sidebar** (`app/components/Sidebar.tsx`): monument details panel
+- **Map** (`app/components/Map.tsx`): client component using `react-map-gl/mapbox`, manual `supercluster` clustering; клик по кластеру - `fitBounds` по рамке листьев (padding 60, cap zoom 18)
+- **Monument page** (`app/components/MonumentPage.tsx`): RSC; фото объекта и галерея собираются server-side в `app/lib/server/upstream.ts` (таймауты, `unstable_cache`, классы ошибок); `app/components/PhotoGallery.tsx` - клиентский lightbox (сетка миниатюр + фуллскрин)
 - **FullInfo** (`app/components/FullInfo.tsx`): image metadata from Commons API via DOMParser
 - **Alerts** (`app/components/AlertProvider.tsx`): custom toast context
+- **Sitemap**: `app/monuments/sitemap.ts` - чанки через `generateSitemaps()` (`/monuments/sitemap/[id].xml`, ≤10k URL); `app/sitemap.xml/route.ts` - самописный sitemap index (корневой метадата-роут конфликтует с этим путём)
+- **OG**: `app/monuments/[id]/opengraph-image` - nodejs runtime, прямое фото объекта
 
 ## API Proxies
 
@@ -45,6 +107,8 @@ Configured in `next.config.ts` rewrites:
 - `/_api/heritage` → `heritage.toolforge.org/api/api.php`
 - `/_api/heritage_info` → `ru-monuments.toolforge.org/wikivoyage1.php`
 - `/_api/ru_monument_image` → `magnustools.toolforge.org/commonsapi.php`
+
+Галерея НЕ через прокси: собирается server-side в `upstream.ts` через Commons MediaWiki API.
 
 ## Toolchain Quirks
 
@@ -57,8 +121,9 @@ Configured in `next.config.ts` rewrites:
 
 ## CI/CD
 
-- `.github/workflows/ci.yml` — runs typecheck, lint, test, build on push/PR to `main`
-- `.github/workflows/e2e.yml` — runs Playwright E2E tests on push/PR to `main`
+- `.github/workflows/ci.yml` — typecheck, lint, test, build (push/PR в main)
+- `.github/workflows/e2e.yml` — Playwright E2E (push/PR в main)
+- `.github/workflows/deploy-yc.yml` — деплой в YC Serverless (push в main; ждёт зелёные CI+E2E своего SHA, в конце smoke `/privacy`)
 
 ## Important Notes
 
