@@ -9,9 +9,17 @@ x-yc-apigateway-integration:
 paths:
   /:
     x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: serverless_containers
+        container_id: bba1dk9sd2kvstv1fq3v
+        service_account_id: ajesbuc9fg2o4akgh39o
       responses: {}
   /{proxy+}:
     x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: serverless_containers
+        container_id: bba1dk9sd2kvstv1fq3v
+        service_account_id: ajesbuc9fg2o4akgh39o
       parameters:
         - name: proxy
           in: path
