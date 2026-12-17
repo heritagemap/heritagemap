@@ -1,0 +1,56 @@
+name: Deploy YC Serverless
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'e2e/**'
+
+concurrency:
+  group: deploy-yc
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Login to YC Container Registry
+        uses: yc-actions/yc-cr-login@v3
+        with:
+          yc-sa-json-credentials: ${{ secrets.YC_SA_KEY_JSON }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            cr.yandex/crpd7cvincbs2boohddr/heritagemap:${{ github.sha }}
+            cr.yandex/crpd7cvincbs2boohddr/heritagemap:latest
+          build-args: |
+            NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=${{ secrets.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN }}
+
+      - name: Deploy container revision
+        uses: yc-actions/yc-sls-container-deploy@v5
+        with:
+          yc-sa-json-credentials: ${{ secrets.YC_SA_KEY_JSON }}
+          container-name: heritagemap-prod
+          folder-id: b1gfntf8vh85no1oge8f
+          revision-image-url: cr.yandex/crpd7cvincbs2boohddr/heritagemap:${{ github.sha }}
+          revision-service-account-id: ajesbuc9fg2o4akgh39o
+          public: 'true'
+          revision-memory: 512Mb
+          revision-concurrency: '8'
+          revision-execution-timeout: '30'
+
+      - name: Deploy API Gateway
+        uses: yc-actions/yc-api-gateway-deploy@v3
+        with:
+          yc-sa-json-credentials: ${{ secrets.YC_SA_KEY_JSON }}
+          gateway-name: heritagemap-prod
+          folder-id: b1gfntf8vh85no1oge8f
+          spec-file: deploy/apigw-spec.yaml
