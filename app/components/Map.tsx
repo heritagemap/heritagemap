@@ -420,12 +420,13 @@ export default function Map({ initialId }: { initialId?: string }) {
         <MonumentSearch monuments={monuments} onSelect={handleSearchSelect} />
 
         <GeolocateControl
+          position="bottom-right"
           positionOptions={{ enableHighAccuracy: true }}
           trackUserLocation
           onGeolocate={handleGeolocate}
         />
 
-        <NavigationControl position="top-right" showZoom />
+        <NavigationControl position="bottom-right" showZoom />
 
         {markers}
 

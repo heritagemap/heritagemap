@@ -14,6 +14,20 @@ test.describe('Map Smoke Tests (Real API)', () => {
     // Verify map is interactive by checking zoom controls exist
     await expect(page.locator('.mapboxgl-ctrl-zoom-in')).toBeVisible();
     await expect(page.locator('.mapboxgl-ctrl-zoom-out')).toBeVisible();
+
+    // #39: кнопки увеличены (тап-таргет >=44px) и сдвинуты от края экрана
+    const zoomBox = await page.locator('.mapboxgl-ctrl-zoom-in').boundingBox();
+    expect(zoomBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(zoomBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    const geoBox = await page.locator('.mapboxgl-ctrl-geolocate').boundingBox();
+    expect(geoBox?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(geoBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+    if (zoomBox) {
+      const rightGap = (page.viewportSize()?.width ?? 0) - (zoomBox.x + zoomBox.width);
+      expect(rightGap).toBeGreaterThanOrEqual(16);
+    }
   });
 
   test('/moscow short link redirects to Moscow coordinates', async ({ page }) => {
