@@ -22,3 +22,31 @@
 .cluster:hover {
   background: #532203;
 }
+
+/*
+  #39: кнопки зума и геолокации - крупнее, со сдвигом от угла экрана, тап-таргет ≥44px.
+  Селекторы с .mapboxgl-map перекрывают дефолт mapbox-gl (specificity выше, порядок импортов не важен).
+*/
+:global(.mapboxgl-map .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-group) {
+  margin: 0 24px 24px 0;
+  border-radius: 8px;
+}
+
+:global(.mapboxgl-map .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-group button) {
+  width: 44px;
+  height: 44px;
+}
+
+:global(.mapboxgl-map .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-group button:first-child) {
+  border-radius: 8px 8px 0 0;
+}
+
+:global(.mapboxgl-map .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-group button:last-child) {
+  border-radius: 0 0 8px 8px;
+}
+
+@media (max-width: 640px) {
+  :global(.mapboxgl-map .mapboxgl-ctrl-bottom-right .mapboxgl-ctrl-group) {
+    margin: 0 16px 16px 0;
+  }
+}
