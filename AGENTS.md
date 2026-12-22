@@ -140,7 +140,7 @@ Mapbox-токен (ротация, URL restrictions) · DNS/Cloudflare · бюд
 - **FullInfo** (`app/components/FullInfo.tsx`): image metadata from Commons API via DOMParser
 - **Alerts** (`app/components/AlertProvider.tsx`): custom toast context
 - **Sitemap**: `app/monuments/sitemap.ts` - чанки через `generateSitemaps()` (`/monuments/sitemap/[id].xml`, ≤10k URL); `app/sitemap.xml/route.ts` - самописный sitemap index (корневой метадата-роут конфликтует с этим путём)
-- **OG**: `app/[id]/opengraph-image` - nodejs runtime, рендер ImageResponse (фото объекта не грузится, только данные); кэш через headers() в next.config.ts (#56)
+- **OG**: `app/[id]/opengraph-image` - nodejs runtime, PNG-байты кэшируются `unstable_cache` per id 24h (#61); кэш-заголовки через headers() в next.config.ts (#56)
 
 ## API Proxies
 
