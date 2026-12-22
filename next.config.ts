@@ -84,6 +84,40 @@ async headers() {
           },
         ],
       },
+      // #56: crawlers не должны рендерить OG-картинки и sitemap-чанки на каждый запрос.
+      // headers() перекрывает зашитый max-age=0 у metadata-маршрутов и дефолт ImageResponse
+      // (проверено для 16.2.7, CC из headers() имеет приоритет над значениями маршрутов).
+      {
+        source: '/:id/opengraph-image',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, s-maxage=86400, stale-while-revalidate=31449600',
+          },
+        ],
+      },
+      {
+        source: '/monuments/sitemap/:id.xml',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, s-maxage=86400, stale-while-revalidate=31449600',
+          },
+        ],
+      },
+      // Публичные ассеты: дефолт max-age=0 заставляет ботов перезабирать иконки/манифест.
+      {
+        source: '/:path*.(png|svg|ico)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, s-maxage=604800' },
+        ],
+      },
+      {
+        source: '/(robots.txt|manifest.json|llms.txt)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, s-maxage=604800' },
+        ],
+      },
     ];
   },
 };
