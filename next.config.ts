@@ -35,18 +35,12 @@ const nextConfig: NextConfig = {
     ];
   },
   async rewrites() {
+    // #63: клиентские /_api/* обслуживаются route handlers с кэшем (app/internal-api/*):
+    // rewrites напрямую биллат латентность Toolforge на каждый вызов
     return [
       {
-        source: '/_api/heritage',
-        destination: 'https://heritage.toolforge.org/api/api.php',
-      },
-      {
-        source: '/_api/heritage_info',
-        destination: 'https://ru-monuments.toolforge.org/wikivoyage1.php',
-      },
-      {
-        source: '/_api/ru_monument_image',
-        destination: 'https://magnustools.toolforge.org/commonsapi.php',
+        source: '/_api/:path*',
+        destination: '/internal-api/:path*',
       },
     ];
   },

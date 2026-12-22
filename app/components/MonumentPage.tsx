@@ -50,21 +50,14 @@ export default async function MonumentPage({ info }: MonumentPageProps) {
     district: info.district,
   });
 
-  let imageData: CommonsImageInfo = EMPTY_IMAGE_INFO;
-  if (info.image) {
-    try {
-      imageData = await getCommonsImageInfo(info.image);
-    } catch {
-      // фото не критично: страница объекта должна рендериться без него
-    }
-  }
-
-  let gallery: GalleryPhoto[] = [];
-  try {
-    gallery = await getCommonsGallery(info.name);
-  } catch {
-    // галерея не критична: страница объекта должна рендериться без неё
-  }
+  // #64: image-info и gallery независимы: параллель вместо последовательных ~650ms фетчей
+  const [imageData, galleryFetched] = await Promise.all([
+    info.image
+      ? getCommonsImageInfo(info.image).catch(() => EMPTY_IMAGE_INFO)
+      : Promise.resolve(EMPTY_IMAGE_INFO),
+    getCommonsGallery(info.name).catch(() => [] as GalleryPhoto[]),
+  ]);
+  let gallery: GalleryPhoto[] = galleryFetched;
 
   if (gallery.length === 0 && imageData.imageUrl) {
     gallery = [{ thumb: imageData.imageUrl, full: imageData.imageUrl, title: info.image || '' }];
