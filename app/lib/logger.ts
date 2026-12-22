@@ -17,7 +17,9 @@ function getServerLogger(): pino.Logger {
   if (serverLogger) return serverLogger;
   const isDev = process.env.NODE_ENV === 'development';
   serverLogger = pino({
-    level: isDev ? 'debug' : 'info',
+    // По умолчанию warn/error: info-шум в Monium стоит денег (#52, #56).
+    // Для диагностики поднять на время: LOG_LEVEL=info в ревизии контейнера.
+    level: process.env.LOG_LEVEL ?? (isDev ? 'debug' : 'warn'),
     ...(isDev
       ? {
           transport: {
