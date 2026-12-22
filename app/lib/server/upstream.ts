@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache';
+import getLogger from '@/app/lib/logger';
 import type { InfoInterface } from '@/app/lib/interfaces/FullInfo';
 
 const RU_MONUMENTS_API = 'https://ru-monuments.toolforge.org/wikivoyage1.php';
@@ -35,7 +36,25 @@ export const EMPTY_IMAGE_INFO: CommonsImageInfo = {
   license: null,
 };
 
-async function fetchMonumentInfo(id: string): Promise<InfoInterface> {
+// #55: YC тарифицирует vCPU всё время обработки запроса, включая ожидания апстримов.
+// Медленные выборки пишутся в warn (виден в Monium UI, дефолтный уровень логов warn),
+// чтобы атрибутировать стоимость по путям.
+const SLOW_WARN_MS = 500;
+
+async function withSlowWarn<T>(label: string, fn: () => Promise<T>): Promise<T> {
+  const log = getLogger('upstream');
+  const start = Date.now();
+  try {
+    return await fn();
+  } finally {
+    const ms = Date.now() - start;
+    if (ms >= SLOW_WARN_MS) {
+      log.warn({ label, duration_ms: ms }, 'slow upstream fetch');
+    }
+  }
+}
+
+async function fetchMonumentInfoInner(id: string): Promise<InfoInterface> {
   let response: Response;
 
   try {
@@ -69,7 +88,11 @@ async function fetchMonumentInfo(id: string): Promise<InfoInterface> {
   return info;
 }
 
-async function fetchCommonsImageInfo(image: string): Promise<CommonsImageInfo> {
+async function fetchMonumentInfo(id: string): Promise<InfoInterface> {
+  return withSlowWarn(`monument-info:${id}`, () => fetchMonumentInfoInner(id));
+}
+
+async function fetchCommonsImageInfoInner(image: string): Promise<CommonsImageInfo> {
   let response: Response;
 
   try {
@@ -98,6 +121,10 @@ async function fetchCommonsImageInfo(image: string): Promise<CommonsImageInfo> {
   };
 }
 
+async function fetchCommonsImageInfo(image: string): Promise<CommonsImageInfo> {
+  return withSlowWarn('commons-image-info', () => fetchCommonsImageInfoInner(image));
+}
+
 export const getMonumentInfo = unstable_cache(fetchMonumentInfo, ['monument-info'], {
   revalidate: MONUMENT_CACHE_TTL_MS / 1000,
 });
@@ -116,7 +143,7 @@ const COMMONS_SEARCH_API = 'https://commons.wikimedia.org/w/api.php';
 const GALLERY_LIMIT = 12;
 const GALLERY_TIMEOUT_MS = 8000;
 
-async function fetchCommonsGallery(name: string): Promise<GalleryPhoto[]> {
+async function fetchCommonsGalleryInner(name: string): Promise<GalleryPhoto[]> {
   const params = new URLSearchParams({
     action: 'query',
     format: 'json',
@@ -156,6 +183,10 @@ async function fetchCommonsGallery(name: string): Promise<GalleryPhoto[]> {
       full: page.imageinfo?.[0]?.url || '',
     }))
     .filter((photo) => photo.thumb && photo.full);
+}
+
+async function fetchCommonsGallery(name: string): Promise<GalleryPhoto[]> {
+  return withSlowWarn(`commons-gallery:${name}`, () => fetchCommonsGalleryInner(name));
 }
 
 // Галерея не критична для страницы: ошибки отдаём наверх, кэшируем только удачные снимки
