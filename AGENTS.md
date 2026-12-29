@@ -129,6 +129,7 @@ Mapbox-токен (ротация, URL restrictions) · DNS/Cloudflare · бюд
 ## Architecture
 
 - **Entry**: `app/layout.tsx` → `app/page.tsx` redirects to map viewport (localStorage or geolocation)
+- **API Gateway edge**: сканер-мусор (`.php`/`.asp`/`.aspx`/`.jsp`, `/.env`, `wp-*`/`phpmyadmin` префиксы) отсекается dummy-404 прямо на шлюзе (`deploy/apigw-spec.yaml`, #74): контейнер не вызывается, billed CPU floor 100ms не тратится. Мусор в подпапках (`/a/b.php`) идёт в контейнер.
 - **Routing**: Next.js App Router
   - `/` — client-side redirect to `/lat/:lat/lon/:lon/zoom/:zoom`
   - `/:id` — server-side fetches monument info, redirects to `/lat/:lat/lon/:lon/zoom/12/:id`
