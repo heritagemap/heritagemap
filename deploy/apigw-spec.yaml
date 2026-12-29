@@ -14,6 +14,128 @@ paths:
         container_id: bba1dk9sd2kvstv1fq3v
         service_account_id: ajesbuc9fg2o4akgh39o
       responses: {}
+  # Edge fast-404 (#74): сканер-мусор получает 404 прямо на шлюзе,
+  # контейнер не вызывается, billed CPU floor 100ms не тратится.
+  # Приоритет матчинга (доки YC): fixed > параметризованный > жадный,
+  # поэтому эти шаблоны перебивают catch-all /{proxy+} ниже.
+  /{file}.php:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: dummy
+        http_code: 404
+        http_headers:
+          Content-Type: text/plain
+        content:
+          '*': 'Not Found'
+      responses: {}
+  /{file}.asp:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: dummy
+        http_code: 404
+        http_headers:
+          Content-Type: text/plain
+        content:
+          '*': 'Not Found'
+      responses: {}
+  /{file}.aspx:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: dummy
+        http_code: 404
+        http_headers:
+          Content-Type: text/plain
+        content:
+          '*': 'Not Found'
+      responses: {}
+  /{file}.jsp:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: dummy
+        http_code: 404
+        http_headers:
+          Content-Type: text/plain
+        content:
+          '*': 'Not Found'
+      responses: {}
+  /.env:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: dummy
+        http_code: 404
+        http_headers:
+          Content-Type: text/plain
+        content:
+          '*': 'Not Found'
+      responses: {}
+  /wp-admin/{proxy+}:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: dummy
+        http_code: 404
+        http_headers:
+          Content-Type: text/plain
+        content:
+          '*': 'Not Found'
+      parameters:
+        - name: proxy
+          in: path
+          required: false
+          schema:
+            type: string
+            default: ''
+      responses: {}
+  /wp-content/{proxy+}:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: dummy
+        http_code: 404
+        http_headers:
+          Content-Type: text/plain
+        content:
+          '*': 'Not Found'
+      parameters:
+        - name: proxy
+          in: path
+          required: false
+          schema:
+            type: string
+            default: ''
+      responses: {}
+  /wp-includes/{proxy+}:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: dummy
+        http_code: 404
+        http_headers:
+          Content-Type: text/plain
+        content:
+          '*': 'Not Found'
+      parameters:
+        - name: proxy
+          in: path
+          required: false
+          schema:
+            type: string
+            default: ''
+      responses: {}
+  /phpmyadmin/{proxy+}:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: dummy
+        http_code: 404
+        http_headers:
+          Content-Type: text/plain
+        content:
+          '*': 'Not Found'
+      parameters:
+        - name: proxy
+          in: path
+          required: false
+          schema:
+            type: string
+            default: ''
+      responses: {}
   /{proxy+}:
     x-yc-apigateway-any-method:
       x-yc-apigateway-integration:
