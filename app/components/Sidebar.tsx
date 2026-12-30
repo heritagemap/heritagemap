@@ -62,10 +62,15 @@ export default function Sidebar({ id, onClose }: SidebarProps) {
   };
 
 
-  const handleRoute = () => {
-    if (!info) return;
+  // heritage_info отдаёт lat/long строками - нормализуем на границе.
+  const lat = Number(info?.lat);
+  const long = Number(info?.long);
+  const hasCoords = info != null && Number.isFinite(lat) && Number.isFinite(long);
 
-    navigateToRoute(buildRouteTarget(info.lat, info.long, navigator.userAgent));
+  const handleRoute = () => {
+    if (!info || !hasCoords) return;
+
+    navigateToRoute(buildRouteTarget(lat, long, navigator.userAgent));
     reachGoal(GOALS.routeObject);
   };
 
@@ -120,28 +125,29 @@ export default function Sidebar({ id, onClose }: SidebarProps) {
   const protection = info?.protection ? getProtection(info.protection) : '';
 
   return (
-    <aside className="fixed top-0 bottom-0 left-0 z-10 w-full max-w-[360px] p-4 bg-white shadow-md box-border overflow-auto text-sm leading-[18px]" aria-label="Информация об объекте">
+    <aside className="fixed top-0 bottom-0 left-0 z-(--z-sidebar) w-full max-w-[360px] p-4 bg-white shadow-md box-border overflow-auto text-sm leading-[18px]" aria-label="Информация об объекте">
       {loading && 'Загрузка... '}
 
-      <div className="flex justify-between items-start mb-4 pr-10">
-        <h1 className="m-0 text-base leading-5">{info?.name}</h1>
-
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Закрыть"
-          className="absolute top-1 right-1 w-12 h-12 bg-transparent border-0 cursor-pointer opacity-80 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1"
-        >
-          <Close />
-        </button>
+      {/* Кнопки в потоке заголовка, не абсолютные: название получает ровно место левее кнопок (#82). */}
+      <div className="flex items-start mb-4">
+        <h1 className="m-0 min-w-0 flex-1 text-base leading-5">{info?.name}</h1>
 
         <button
           type="button"
           onClick={handleShare}
           aria-label="Поделиться ссылкой"
-          className="absolute top-1 right-[52px] w-12 h-12 bg-transparent border-0 cursor-pointer opacity-80 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1"
+          className="-mt-3 w-12 h-12 shrink-0 bg-transparent border-0 cursor-pointer opacity-80 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1"
         >
           <LinkIcon />
+        </button>
+
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Закрыть"
+          className="-mt-3 -mr-3 w-12 h-12 shrink-0 bg-transparent border-0 cursor-pointer opacity-80 hover:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1"
+        >
+          <Close />
         </button>
       </div>
 
@@ -200,7 +206,7 @@ export default function Sidebar({ id, onClose }: SidebarProps) {
         </div>
       )}
 
-      {info && Number.isFinite(info.lat) && Number.isFinite(info.long) && (
+      {hasCoords && (
         <div className="flex items-start text-sm leading-[18px] mt-2.5">
           <RouteIcon />
 

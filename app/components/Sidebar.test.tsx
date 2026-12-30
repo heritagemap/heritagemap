@@ -3,6 +3,7 @@ import Sidebar from './Sidebar';
 import * as routeUtils from '@/app/lib/utils/navigation';
 
 // Info с координатами для теста кнопки «Построить маршрут» (#34).
+// lat/long строками - как реально отдаёт heritage_info.
 const infoWithCoords = JSON.stringify({
   id: 'abc123',
   name: 'Test Monument',
@@ -11,8 +12,8 @@ const infoWithCoords = JSON.stringify({
   year: '1900',
   description: 'Test desc',
   author: 'Author',
-  lat: 55.7522,
-  long: 37.6156,
+  lat: '55.7522',
+  long: '37.6156',
 });
 
 const fetchInfo = (body: string) =>
@@ -143,5 +144,21 @@ describe('Sidebar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Построить маршрут' }));
 
     expect(navSpy).toHaveBeenCalledWith('geo:55.7522,37.6156?q=55.7522,37.6156');
+  });
+
+  test('header buttons in flow with the title, not absolutely positioned (#82)', async () => {
+    global.fetch = fetchInfo(infoWithCoords);
+
+    render(<Sidebar id="abc123" onClose={mockClose} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Test Monument' })).toBeInTheDocument();
+    });
+
+    const share = screen.getByRole('button', { name: 'Поделиться ссылкой' });
+    const close = screen.getByRole('button', { name: 'Закрыть' });
+    expect(share.className).not.toContain('absolute');
+    expect(close.className).not.toContain('absolute');
+    expect(screen.getByRole('heading', { name: 'Test Monument' }).className).toContain('flex-1');
   });
 });
