@@ -431,7 +431,7 @@ export default function Map({ initialId }: { initialId?: string }) {
         {markers}
 
         {loading && (
-          <div className="absolute top-2 left-1/2 z-(--z-map-overlay) -translate-x-1/2 text-[13px] bg-white rounded px-1.5 py-0.5">
+          <div className="absolute top-2 left-1/2 z-(--z-map-overlay) -translate-x-1/2 text-[13px] bg-white text-surface-foreground rounded px-1.5 py-0.5">
             Поиск объектов...
           </div>
         )}

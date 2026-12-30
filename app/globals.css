@@ -4,6 +4,10 @@
   --background: #ffffff;
   --foreground: #171717;
 
+  /* Явный цвет текста белых поверхностей (#86): сайдбар и оверлеи карты остаются
+     светлыми в обеих темах, тёмный --foreground из media dark на них не протекает. */
+  --surface-foreground: #171717;
+
   /*
    * Слои оверлеев (#81, #83): единая шкала z-index вместо точечных z-[10000].
    * Растут снизу вверх: оверлеи карты принадлежат карте и уступают панели объекта,
@@ -24,6 +28,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface-foreground: var(--surface-foreground);
   --color-primary: #6c2c04;
   --color-primary-hover: #532203;
   --color-text-muted: #aaa;

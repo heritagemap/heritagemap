@@ -102,7 +102,7 @@ export default function FullInfo({ image }: FullInfoProps) {
             sizes="(max-width: 360px) 320px, 320px"
           />
 
-          <div className="text-xs text-[#aaa] mt-2 space-x-1">
+          <div className="text-xs text-[#767676] mt-2 space-x-1">
             {licenses && (
               <div
                 dangerouslySetInnerHTML={{ __html: licenses }}

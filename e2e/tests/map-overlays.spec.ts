@@ -116,3 +116,17 @@ test.describe('Map overlays vs sidebar (#81, #82, #83)', () => {
     expect(intersects(geocoderBox!, searchBox!)).toBe(false);
   });
 });
+
+test.describe('System dark theme (#86)', () => {
+  test.use({ colorScheme: 'dark' });
+
+  test('sidebar text stays dark on the white surface', async ({ page }) => {
+    const sidebar = await openObject(page);
+
+    const title = sidebar.getByRole('heading', { level: 1 });
+    const color = await title.evaluate((el) => getComputedStyle(el).color);
+    // #171717 на белом. Без фикса текст наследовал бы светлый --foreground (#ededed)
+    // и был бы нечитаем на белом сайдбаре (контраст 1.17:1).
+    expect(color).toBe('rgb(23, 23, 23)');
+  });
+});
