@@ -1,6 +1,7 @@
 import type { InfoInterface } from '@/app/lib/interfaces/FullInfo';
 import getStatus from '@/app/lib/utils/getStatus';
 import getSource from '@/app/lib/utils/getSource';
+import getWikivoyageEditUrl from '@/app/lib/utils/getWikivoyageEditUrl';
 import getProtection from '@/app/lib/utils/getProtegtion';
 import MiniMap from './MiniMap';
 import JsonLd from './JsonLd';
@@ -49,6 +50,7 @@ export default async function MonumentPage({ info }: MonumentPageProps) {
     municipality: info.municipality,
     district: info.district,
   });
+  const wikivoyageEditUrl = getWikivoyageEditUrl(source);
 
   // #64: image-info и gallery независимы: параллель вместо последовательных ~650ms фетчей
   const [imageData, galleryFetched] = await Promise.all([
@@ -191,6 +193,19 @@ export default async function MonumentPage({ info }: MonumentPageProps) {
                 className="text-blue-600 hover:underline"
               >
                 И ещё информация
+              </a>
+            </div>
+          )}
+
+          {wikivoyageEditUrl && (
+            <div className="text-sm mb-2">
+              <a
+                href={wikivoyageEditUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-600 hover:underline"
+              >
+                Редактировать на Викигиде
               </a>
             </div>
           )}

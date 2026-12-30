@@ -270,6 +270,14 @@ export default function Map({ initialId }: { initialId?: string }) {
     });
   }, [viewState, replaceUrl]);
 
+  // source-поле выбранного объекта из API карты - для ссылки на правку в Викигиде (#42).
+  // Реактивно: покрывает клик по маркеру, выбор в поиске и прямое открытие /:id
+  // (после загрузки точек области объект попадает в monuments).
+  const selectedWikivoyageSource = useMemo(
+    () => (selectedId ? monuments.find((m) => m.id === selectedId)?.source : undefined),
+    [monuments, selectedId],
+  );
+
   const handleMarkerClick = useCallback(
     (id: string) => {
       setSelectedId(id);
@@ -440,6 +448,7 @@ export default function Map({ initialId }: { initialId?: string }) {
       {selectedId && (
         <Sidebar
           id={selectedId}
+          wikivoyageSource={selectedWikivoyageSource}
           onClose={handleSidebarClose}
         />
       )}
