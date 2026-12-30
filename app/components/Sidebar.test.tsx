@@ -176,4 +176,34 @@ describe('Sidebar', () => {
     const aside = screen.getByLabelText('Информация об объекте');
     expect(aside.className).toContain('text-surface-foreground');
   });
+
+  test('renders wikivoyage edit link from map API source (#42)', async () => {
+    global.fetch = fetchInfo(JSON.stringify({ name: 'With Source' }));
+
+    render(
+      <Sidebar
+        id="abc123"
+        wikivoyageSource="//ru.wikivoyage.org/w/index.php?title=Культурное_наследие_России/Адыгея/Майкоп&oldid=760285"
+        onClose={mockClose}
+      />,
+    );
+
+    const link = await screen.findByRole('link', { name: 'Редактировать на Викигиде' });
+    const href = link.getAttribute('href') ?? '';
+    expect(href.startsWith('https://ru.wikivoyage.org/')).toBe(true);
+    expect(href).toContain('action=edit');
+    expect(href).not.toContain('oldid');
+  });
+
+  test('no wikivoyage edit link without source (#42)', async () => {
+    global.fetch = fetchInfo(JSON.stringify({ name: 'No Source' }));
+
+    render(<Sidebar id="abc123" onClose={mockClose} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('No Source')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('link', { name: 'Редактировать на Викигиде' })).not.toBeInTheDocument();
+  });
 });

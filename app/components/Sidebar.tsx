@@ -10,6 +10,7 @@ import { RESOURCE } from '@/app/lib/constants/map';
 import { getLogger } from '@/app/lib/logger';
 import { GOALS, reachGoal } from '@/app/lib/analytics';
 import { buildRouteTarget, navigateToRoute } from '@/app/lib/utils/navigation';
+import getWikivoyageEditUrl from '@/app/lib/utils/getWikivoyageEditUrl';
 import { useAlert } from './AlertProvider';
 
 import FullInfo from './FullInfo';
@@ -30,10 +31,12 @@ const logger = getLogger('Sidebar');
 
 interface SidebarProps {
   id: string;
+  /** source-поле объекта из API карты (страница-источник в Викигиде), для ссылки на правку (#42). */
+  wikivoyageSource?: string;
   onClose: () => void;
 }
 
-export default function Sidebar({ id, onClose }: SidebarProps) {
+export default function Sidebar({ id, wikivoyageSource, onClose }: SidebarProps) {
   const alert = useAlert();
   const [loading, setLoading] = useState(false);
   const [info, setInfo] = useState<InfoInterface | undefined>(undefined);
@@ -123,6 +126,7 @@ export default function Sidebar({ id, onClose }: SidebarProps) {
 
   const status = info ? getStatus(info.type, info.knid) : '';
   const protection = info?.protection ? getProtection(info.protection) : '';
+  const wikivoyageEditUrl = getWikivoyageEditUrl(wikivoyageSource);
 
   return (
     <aside className="fixed top-0 bottom-0 left-0 z-(--z-sidebar) w-full max-w-[360px] p-4 bg-white text-surface-foreground shadow-md box-border overflow-auto text-sm leading-[18px]" aria-label="Информация об объекте">
@@ -293,6 +297,21 @@ export default function Sidebar({ id, onClose }: SidebarProps) {
             className="ml-3.5 opacity-60 py-1"
           >
             <span>И ещё информация</span>
+          </a>
+        </div>
+      )}
+
+      {wikivoyageEditUrl && (
+        <div className="flex items-start text-sm leading-[18px] mt-2.5">
+          <Wiki />
+
+          <a
+            href={wikivoyageEditUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-3.5 opacity-60 py-1"
+          >
+            <span>Редактировать на Викигиде</span>
           </a>
         </div>
       )}
