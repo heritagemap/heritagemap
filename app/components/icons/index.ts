@@ -7,3 +7,4 @@ export { default as Sobory } from './Sobory';
 export { default as LinkIcon } from './Link';
 export { default as ExtraLink } from './ExtraLink';
 export { default as Templates } from './Templates';
+export { default as RouteIcon } from './Route';
