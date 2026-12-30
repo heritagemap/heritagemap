@@ -125,7 +125,7 @@ export default function Sidebar({ id, onClose }: SidebarProps) {
   const protection = info?.protection ? getProtection(info.protection) : '';
 
   return (
-    <aside className="fixed top-0 bottom-0 left-0 z-(--z-sidebar) w-full max-w-[360px] p-4 bg-white shadow-md box-border overflow-auto text-sm leading-[18px]" aria-label="Информация об объекте">
+    <aside className="fixed top-0 bottom-0 left-0 z-(--z-sidebar) w-full max-w-[360px] p-4 bg-white text-surface-foreground shadow-md box-border overflow-auto text-sm leading-[18px]" aria-label="Информация об объекте">
       {loading && 'Загрузка... '}
 
       {/* Кнопки в потоке заголовка, не абсолютные: название получает ровно место левее кнопок (#82). */}
@@ -297,9 +297,9 @@ export default function Sidebar({ id, onClose }: SidebarProps) {
         </div>
       )}
 
-      <div className="mt-10 text-[#aaa] text-xs">
+      <div className="mt-10 text-[#767676] text-xs">
         Информация об объектах взята из{' '}
-        <a href={source} target="_blank" rel="noopener noreferrer" className="text-[#aaa] py-1">
+        <a href={source} target="_blank" rel="noopener noreferrer" className="text-[#767676] py-1">
           Викигида
         </a>
         <br />
@@ -308,7 +308,7 @@ export default function Sidebar({ id, onClose }: SidebarProps) {
           href="https://creativecommons.org/licenses/by-sa/3.0/deed.ru"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[#aaa] py-1"
+          className="text-[#767676] py-1"
         >
           CC-By-SA 3.0
         </a>

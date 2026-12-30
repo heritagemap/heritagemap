@@ -161,4 +161,19 @@ describe('Sidebar', () => {
     expect(close.className).not.toContain('absolute');
     expect(screen.getByRole('heading', { name: 'Test Monument' }).className).toContain('flex-1');
   });
+
+  test('white surface carries explicit text color, dark --foreground does not leak in (#86)', async () => {
+    global.fetch = fetchInfo(infoWithCoords);
+
+    render(<Sidebar id="abc123" onClose={mockClose} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Test Monument' })).toBeInTheDocument();
+    });
+
+    // Сайдбар жёстко белый (bg-white) и остаётся светлым в обеих темах: цвет текста
+    // обязан быть явным, иначе в тёмной системной теме наследуется светлый --foreground.
+    const aside = screen.getByLabelText('Информация об объекте');
+    expect(aside.className).toContain('text-surface-foreground');
+  });
 });
