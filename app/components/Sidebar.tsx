@@ -9,6 +9,7 @@ import getProtection from '@/app/lib/utils/getProtegtion';
 import { RESOURCE } from '@/app/lib/constants/map';
 import { getLogger } from '@/app/lib/logger';
 import { GOALS, reachGoal } from '@/app/lib/analytics';
+import { buildRouteTarget, navigateToRoute } from '@/app/lib/utils/navigation';
 import { useAlert } from './AlertProvider';
 
 import FullInfo from './FullInfo';
@@ -22,6 +23,7 @@ import {
   LinkIcon,
   ExtraLink,
   Templates,
+  RouteIcon,
 } from '@/app/components/icons';
 
 const logger = getLogger('Sidebar');
@@ -59,6 +61,13 @@ export default function Sidebar({ id, onClose }: SidebarProps) {
     }
   };
 
+
+  const handleRoute = () => {
+    if (!info) return;
+
+    navigateToRoute(buildRouteTarget(info.lat, info.long, navigator.userAgent));
+    reachGoal(GOALS.routeObject);
+  };
 
   useEffect(() => {
     const abortController = new AbortController();
@@ -188,6 +197,20 @@ export default function Sidebar({ id, onClose }: SidebarProps) {
           <Address />
 
           <div className="ml-3.5 opacity-60">{info.address}</div>
+        </div>
+      )}
+
+      {info && Number.isFinite(info.lat) && Number.isFinite(info.long) && (
+        <div className="flex items-start text-sm leading-[18px] mt-2.5">
+          <RouteIcon />
+
+          <button
+            type="button"
+            onClick={handleRoute}
+            className="ml-3.5 opacity-60 py-1 cursor-pointer bg-transparent border-0 p-0 text-left hover:opacity-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1"
+          >
+            <span>Построить маршрут</span>
+          </button>
         </div>
       )}
 

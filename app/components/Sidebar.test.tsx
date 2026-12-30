@@ -1,5 +1,27 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import Sidebar from './Sidebar';
+import * as routeUtils from '@/app/lib/utils/navigation';
+
+// Info с координатами для теста кнопки «Построить маршрут» (#34).
+const infoWithCoords = JSON.stringify({
+  id: 'abc123',
+  name: 'Test Monument',
+  knid: '123',
+  type: 0,
+  year: '1900',
+  description: 'Test desc',
+  author: 'Author',
+  lat: 55.7522,
+  long: 37.6156,
+});
+
+const fetchInfo = (body: string) =>
+  jest.fn(() =>
+    Promise.resolve({
+      ok: true,
+      text: () => Promise.resolve(body),
+    } as Response),
+  );
 
 describe('Sidebar', () => {
   const mockClose = jest.fn();
@@ -58,5 +80,68 @@ describe('Sidebar', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
     expect(mockClose).toHaveBeenCalled();
+  });
+
+  test('renders route button when info with coordinates loaded (#34)', async () => {
+    global.fetch = fetchInfo(infoWithCoords);
+
+    render(<Sidebar id="abc123" onClose={mockClose} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Построить маршрут' })).toBeInTheDocument();
+    });
+  });
+
+  test('no route button without coordinates', async () => {
+    global.fetch = fetchInfo(JSON.stringify({ name: 'No Coords' }));
+
+    render(<Sidebar id="abc123" onClose={mockClose} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('No Coords')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('button', { name: 'Построить маршрут' })).not.toBeInTheDocument();
+  });
+
+  test('desktop click opens yandex maps and reaches goal (#34)', async () => {
+    global.fetch = fetchInfo(infoWithCoords);
+    Object.defineProperty(window.navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Gecko',
+      configurable: true,
+    });
+    const ym = jest.fn();
+    window.ym = ym;
+    const navSpy = jest.spyOn(routeUtils, 'navigateToRoute').mockImplementation(() => {});
+
+    render(<Sidebar id="abc123" onClose={mockClose} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Построить маршрут' })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Построить маршрут' }));
+
+    expect(navSpy).toHaveBeenCalledWith('https://yandex.ru/maps/?pt=37.6156,55.7522&z=17');
+    expect(ym).toHaveBeenCalledWith(expect.any(Number), 'reachGoal', 'route_object');
+  });
+
+  test('android click navigates to geo: scheme (#34)', async () => {
+    global.fetch = fetchInfo(infoWithCoords);
+    Object.defineProperty(window.navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome',
+      configurable: true,
+    });
+    const navSpy = jest.spyOn(routeUtils, 'navigateToRoute').mockImplementation(() => {});
+
+    render(<Sidebar id="abc123" onClose={mockClose} />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Построить маршрут' })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Построить маршрут' }));
+
+    expect(navSpy).toHaveBeenCalledWith('geo:55.7522,37.6156?q=55.7522,37.6156');
   });
 });
