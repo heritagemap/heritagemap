@@ -140,7 +140,7 @@ Mapbox-токен (ротация, URL restrictions) · DNS/Cloudflare · бюд
 - **Monument page** (`app/components/MonumentPage.tsx`): RSC; фото объекта и галерея собираются server-side в `app/lib/server/upstream.ts` (таймауты, `unstable_cache`, классы ошибок); `app/components/PhotoGallery.tsx` - клиентский lightbox (сетка миниатюр + фуллскрин)
 - **FullInfo** (`app/components/FullInfo.tsx`): image metadata from Commons API via DOMParser
 - **Alerts** (`app/components/AlertProvider.tsx`): custom toast context
-- **Sitemap**: `app/monuments/sitemap.ts` - чанки через `generateSitemaps()` (`/monuments/sitemap/[id].xml`, ≤10k URL); `app/sitemap.xml/route.ts` - самописный sitemap index (корневой метадата-роут конфликтует с этим путём)
+- **Sitemap**: `app/monuments/sitemap.ts` - чанки через `generateSitemaps()` (`/monuments/sitemap/[id].xml`, ≤10k URL); `app/sitemap.xml/route.ts` - самописный sitemap index (корневой метадата-роут конфликтует с этим путём), GET под force-static (#78), явный HEAD 200 без рантайм-генерации - дешёвая проба kuma 237
 - **OG**: `app/[id]/opengraph-image` - nodejs runtime, PNG-байты кэшируются `unstable_cache` per id 24h (#61); кэш-заголовки через headers() в next.config.ts (#56)
 
 ## API Proxies
