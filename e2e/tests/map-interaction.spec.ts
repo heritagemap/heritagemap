@@ -63,7 +63,7 @@ test.describe('Map Interaction Tests (Mocked API)', () => {
     await expect(page.getByText('Тестовый собор')).toBeVisible();
 
     // Click close button (Close icon inside button)
-    const closeButton = page.locator('aside button').first();
+    const closeButton = page.getByRole('button', { name: 'Закрыть' });
     await closeButton.click();
 
     // Sidebar should disappear

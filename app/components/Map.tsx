@@ -400,7 +400,7 @@ export default function Map({ initialId }: { initialId?: string }) {
   }, []);
 
   return (
-    <main id="main-content">
+    <main id="main-content" className={selectedId ? 'sidebar-open' : undefined}>
       <h1 className="sr-only">Карта культурного наследия России</h1>
       <MapGL
         ref={mapRef}
@@ -417,7 +417,7 @@ export default function Map({ initialId }: { initialId?: string }) {
       >
         <GeocoderControl accessToken={ACCESS_TOKEN} onResult={handleGeocoderResult} />
 
-        <MonumentSearch monuments={monuments} onSelect={handleSearchSelect} />
+        <MonumentSearch monuments={monuments} onSelect={handleSearchSelect} sidebarOpen={Boolean(selectedId)} />
 
         <GeolocateControl
           position="bottom-right"
@@ -431,7 +431,7 @@ export default function Map({ initialId }: { initialId?: string }) {
         {markers}
 
         {loading && (
-          <div className="absolute top-1 left-1 z-[10000] text-[13px] bg-white rounded px-1.5 py-0.5">
+          <div className="absolute top-2 left-1/2 z-(--z-map-overlay) -translate-x-1/2 text-[13px] bg-white rounded px-1.5 py-0.5">
             Поиск объектов...
           </div>
         )}

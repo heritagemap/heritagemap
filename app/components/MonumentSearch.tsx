@@ -9,15 +9,21 @@ import { GOALS, reachGoal } from '@/app/lib/analytics';
 interface MonumentSearchProps {
   monuments: MonumentInterface[];
   onSelect: (monument: MonumentInterface) => void;
+  /** Панель объекта открыта: на десктопе сдвигаем поиск правее сайдбара, на мобайле прячем (#81). */
+  sidebarOpen?: boolean;
 }
 
-export default function MonumentSearch({ monuments, onSelect }: MonumentSearchProps) {
+export default function MonumentSearch({ monuments, onSelect, sidebarOpen }: MonumentSearchProps) {
   const [query, setQuery] = useState('');
   const results = useMemo(() => filterMonuments(monuments, query), [monuments, query]);
   const isOpen = query.trim().length >= 2 && results.length > 0;
 
   return (
-    <div className="absolute left-2 top-12 z-[10000] w-72 max-w-[80vw]">
+    <div
+      className={`absolute left-2 top-16 z-(--z-map-overlay) w-72 max-w-[80vw] ${
+        sidebarOpen ? 'max-md:hidden md:left-[368px]' : ''
+      }`}
+    >
       <input
         type="search"
         value={query}

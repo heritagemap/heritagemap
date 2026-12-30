@@ -55,4 +55,22 @@ describe('MonumentSearch', () => {
     expect(onSelect).toHaveBeenCalledWith(monuments[1]);
     expect(reachGoal).toHaveBeenCalledWith('search_monument');
   });
+
+  test('keeps a gap below the geocoder when sidebar closed (#81)', () => {
+    const { container } = render(<MonumentSearch monuments={monuments} onSelect={jest.fn()} />);
+    const root = container.firstElementChild as HTMLElement;
+
+    expect(root.className).toContain('top-16');
+    expect(root.className).toContain('left-2');
+    expect(root.className).not.toContain('md:left-[368px]');
+    expect(root.className).not.toContain('max-md:hidden');
+  });
+
+  test('sidebar open: shifts right of the panel on desktop, hides on mobile (#81)', () => {
+    const { container } = render(<MonumentSearch monuments={monuments} onSelect={jest.fn()} sidebarOpen />);
+    const root = container.firstElementChild as HTMLElement;
+
+    expect(root.className).toContain('md:left-[368px]');
+    expect(root.className).toContain('max-md:hidden');
+  });
 });

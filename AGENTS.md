@@ -86,7 +86,7 @@ CI order: `tsc --noEmit` → `lint` → `test` → `build`. E2E workflow runs `b
 
 ### Аналитика (раз в 2 недели)
 
-Процедура: `/analytics` (avdeev-os, `.opencode/command/analytics.md`). Ритм и baseline: паспорт avdeev-os → «📊 Аналитика».
+Процедура: `/analytics` (файл в workspace heritagemap: `.opencode/command/analytics.md`). Ритм и baseline: паспорт avdeev-os → «📊 Аналитика».
 
 - Данные: Я.Метрика (счётчик 60367102, приватный OAuth-токен, read; детали в приватном паспорте) - трафик, отказы, скорость, цели; Вебмастер и GSC - владелец приносит цифры из UI.
 - Ревью отвечает на: тренд vs прошлый срез, эффект недавних релизов (сравнение до/после), индексацию sitemap, аномалии скорости.
@@ -137,7 +137,7 @@ Mapbox-токен (ротация, URL restrictions) · DNS/Cloudflare · бюд
   - `/lat/:lat/lon/:lon/zoom/:zoom/:id?` — main map page (`[[...slug]]` optional catch-all)
   - `/moscow`, `/saint-petersburg`, etc. — short city redirects from `app/lib/constants/shortLinks.ts`
 - **Map page** (`app/lat/.../page.tsx`): async Server Component rendering `Map` (client) + optional `Sidebar`
-- **Map** (`app/components/Map.tsx`): client component using `react-map-gl/mapbox`, manual `supercluster` clustering; клик по кластеру - `fitBounds` по рамке листьев (padding 60, cap zoom 18)
+- **Map** (`app/components/Map.tsx`): client component using `react-map-gl/mapbox`, manual `supercluster` clustering; клик по кластеру - `fitBounds` по рамке листьев (padding 60, cap zoom 18). Слои оверлеев: единая z-шкала в `globals.css` (`--z-map-overlay` < `--z-sidebar` < `--z-toast`), новые оверлеи берут значение оттуда, точечные `z-[10000]` не заводить (#81/#83); при открытой панели класса `sidebar-open` на `<main>` сдвигает геокодер и поиск правее сайдбара
 - **Monument page** (`app/components/MonumentPage.tsx`): RSC; фото объекта и галерея собираются server-side в `app/lib/server/upstream.ts` (таймауты, `unstable_cache`, классы ошибок); `app/components/PhotoGallery.tsx` - клиентский lightbox (сетка миниатюр + фуллскрин)
 - **FullInfo** (`app/components/FullInfo.tsx`): image metadata from Commons API via DOMParser
 - **Alerts** (`app/components/AlertProvider.tsx`): custom toast context

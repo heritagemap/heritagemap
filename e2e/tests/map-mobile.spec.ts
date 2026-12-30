@@ -67,7 +67,7 @@ test.describe('Map Mobile Tests (Mocked API)', () => {
 
     await expect(page.getByText('Тестовый собор')).toBeVisible();
 
-    const closeButton = page.locator('aside button').first();
+    const closeButton = page.getByRole('button', { name: 'Закрыть' });
     await closeButton.click();
 
     await expect(page.getByText('Тестовый собор')).not.toBeVisible();
