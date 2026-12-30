@@ -44,7 +44,7 @@ export default function AlertProvider({ children }: { children: ReactNode }) {
   return (
     <AlertContext.Provider value={{ show, error, info }}>
       {children}
-      <div className="fixed top-4 right-4 z-[10001] space-y-2">
+      <div className="fixed top-4 right-4 z-(--z-toast) space-y-2">
         {alerts.map((alert) => (
           <div
             key={alert.id}
