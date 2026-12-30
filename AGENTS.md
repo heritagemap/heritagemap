@@ -161,6 +161,7 @@ Configured in `next.config.ts` rewrites:
 - **Jest mocks** (`jest.setup.ts`): `mapbox-gl`, `@mapbox/mapbox-gl-geocoder`, `@/app/components/AlertProvider`, and `@/app/lib/logger` are auto-mocked. Unit tests rely on these mocks.
 - **E2E env**: Playwright tests require `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` to be set (E2E workflow sets it from secrets).
 - **Playwright**: config in `e2e/playwright.config.ts`. Runs `npm run dev` automatically. Uses `--use-gl=swiftshader`. Tests are in `e2e/tests/*.spec.ts`. Fixtures in `e2e/fixtures/`.
+- **Route Handlers и HEAD**: кэшируется только GET (`dynamic = 'force-static'` - явный opt-in), не-GET методы выполняют хендлер вживую на каждый запрос (HEAD на ISR-маршруте биллит рантайм-генерацию целиком); явно автодостраивается только `OPTIONS` (#76/#78: HEAD sitemap ~500ms → floor ~100ms с явным HEAD-хендлером). jsdom не определяет `Response` - тесты route-хендлеров с docblock `@jest-environment node`.
 
 ## CI/CD
 
