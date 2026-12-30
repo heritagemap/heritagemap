@@ -20,7 +20,7 @@ jobs:
   deploy:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Wait for CI and E2E checks on this commit
         env:
@@ -55,12 +55,12 @@ jobs:
           done
 
       - name: Login to YC Container Registry
-        uses: yc-actions/yc-cr-login@v3
+        uses: yc-actions/yc-cr-login@ee42362bcacb854964afa3a3180ca8ae6dd388f8 # v3.0.2
         with:
           yc-sa-json-credentials: ${{ secrets.YC_SA_KEY_JSON }}
 
       - name: Build and push image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           push: true
@@ -73,7 +73,7 @@ jobs:
             NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=${{ secrets.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN }}
 
       - name: Deploy container revision
-        uses: yc-actions/yc-sls-container-deploy@v5
+        uses: yc-actions/yc-sls-container-deploy@4d43a2554afca02dca947a10fc29ae6239378c55 # v5.0.0
         with:
           yc-sa-json-credentials: ${{ secrets.YC_SA_KEY_JSON }}
           container-name: avdeev-heritagemap-prod-svc
@@ -86,7 +86,7 @@ jobs:
           revision-execution-timeout: '30'
 
       - name: Deploy API Gateway
-        uses: yc-actions/yc-api-gateway-deploy@v3
+        uses: yc-actions/yc-api-gateway-deploy@0b8d0a056b566099f1134c0b38f47034b6705ddf # v3.0.0
         with:
           yc-sa-json-credentials: ${{ secrets.YC_SA_KEY_JSON }}
           gateway-name: avdeev-heritagemap-prod-apigw
