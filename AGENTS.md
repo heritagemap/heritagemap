@@ -53,7 +53,7 @@ CI order: `tsc --noEmit` → `lint` → `test` → `build`. E2E workflow runs `b
 - Деплой запускается не на каждый пуш: `paths-ignore` (`**.md`, `e2e/**`) - docs/e2e-only пуши не строят образ, прод-ревизия легитимно отстаёт от main HEAD на docs-коммиты. Смешанный пуш (код+docs) деплоится. `concurrency` без cancel-in-progress: запущенный деплой не прерывается, но из очереди доживает только самый свежий (промежуточные SHA в пачке быстрых мержей вылетают как cancelled).
 - Статусы: `gh run list --commit <sha>` по трём workflows. Check-runs API не использовать (нужен пермишен `checks:read`).
 - Финальный smoke: `GET /privacy` → 200 + живая проверка затронутых эндпоинтов.
-- Branch protection: required `CI` + `E2E Tests`; `enforce_admins` off - прямой пуш от admin проходит (осознанная hotfix-лазейка).
+- Branch protection: required checks `ci` + `e2e` - точные имена check-run'ов PR-прогонов; workflow-имена "CI"/"E2E Tests" не совпадают с контекстами и блокировали мёрж зелёных PR (BLOCKED, #85); `enforce_admins` off - прямой пуш от admin проходит (осознанная hotfix-лазейка).
 
 ### Живая верификация и закрытие
 
