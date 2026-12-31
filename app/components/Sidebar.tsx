@@ -307,6 +307,7 @@ export default function Sidebar({ id, wikivoyageSource, onClose }: SidebarProps)
 
           <a
             href={wikivoyageEditUrl}
+            onClick={() => reachGoal(GOALS.editObject)}
             target="_blank"
             rel="noopener noreferrer"
             className="ml-3.5 opacity-60 py-1"

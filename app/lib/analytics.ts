@@ -12,6 +12,7 @@ export const GOALS = {
   searchMonument: 'search_monument',
   shareObject: 'share_object',
   routeObject: 'route_object',
+  editObject: 'edit_object',
 } as const;
 
 export function reachGoal(goal: string): void {
