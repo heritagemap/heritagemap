@@ -8,6 +8,10 @@ on:
 
 jobs:
   e2e:
+    # Dependabot-PR: Actions-секреты не отдаются прогонам от dependabot[bot] (#73),
+    # E2E на них структурно красный. Skip = check «skipped» = passing для required
+    # checks; валидация бампов зависимостей - на main-пуше.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-24.04
     env:
       NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN: ${{ secrets.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN }}

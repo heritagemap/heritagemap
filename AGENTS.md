@@ -167,7 +167,7 @@ Configured in `next.config.ts` rewrites:
 ## CI/CD
 
 - `.github/workflows/ci.yml` — typecheck, lint, test, build (push/PR в main)
-- `.github/workflows/e2e.yml` — Playwright E2E (push/PR в main)
+- `.github/workflows/e2e.yml` — Playwright E2E (push/PR в main); на PR от `dependabot[bot]` job пропускается (Actions-секреты недоступны, #73): skipped = passing для required checks, валидация бампов - на main-пуше
 - `.github/workflows/deploy-yc.yml` — деплой в YC Serverless (push в main; ждёт зелёные CI+E2E своего SHA, в конце smoke `/privacy`)
 
 ## Important Notes
