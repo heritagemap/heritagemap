@@ -23,7 +23,10 @@ export class UpstreamUnavailableError extends Error {
 }
 
 export interface CommonsImageInfo {
+  // Оригинал (может быть .tif - браузером не рендерится)
   imageUrl: string | null;
+  // Рендеримый JPG-тимб с Commons (thumbwidth, #41)
+  thumbUrl: string | null;
   author: string | null;
   date: string | null;
   license: string | null;
@@ -31,6 +34,7 @@ export interface CommonsImageInfo {
 
 export const EMPTY_IMAGE_INFO: CommonsImageInfo = {
   imageUrl: null,
+  thumbUrl: null,
   author: null,
   date: null,
   license: null,
@@ -96,7 +100,9 @@ async function fetchCommonsImageInfoInner(image: string): Promise<CommonsImageIn
   let response: Response;
 
   try {
-    response = await fetch(`${COMMONS_API}?image=${encodeURIComponent(image)}`, {
+    // thumbwidth: commonsapi добавляет <thumbnail> с рендеримым JPG-тимбом (#41).
+    // Серверный контекст (og:image, fallback-галерея) - берём крупный.
+    response = await fetch(`${COMMONS_API}?image=${encodeURIComponent(image)}&thumbwidth=1280`, {
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
   } catch (err) {
@@ -108,13 +114,30 @@ async function fetchCommonsImageInfoInner(image: string): Promise<CommonsImageIn
   }
 
   const text = await response.text();
+  return parseCommonsImageInfo(text);
+}
+
+// commonsapi отдаёт XML: URL содержат XML-сущности (&amp; в utm-параметрах).
+// Текстовые поля (author/license) не декодируем - они рендерятся как HTML.
+export function decodeXmlEntities(value: string): string {
+  return value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+export function parseCommonsImageInfo(text: string): CommonsImageInfo {
   const fileUrlMatch = text.match(/<file[^>]*>([^<]+)<\/file>/);
+  const thumbMatch = text.match(/<thumbnail>([^<]+)<\/thumbnail>/);
   const authorMatch = text.match(/<author[^>]*>([^<]+)<\/author>/);
   const dateMatch = text.match(/<date[^>]*>([^<]+)<\/date>/);
   const licenseMatch = text.match(/<license[^>]*>\s*<name>([^<]+)<\/name>/);
 
   return {
-    imageUrl: fileUrlMatch?.[1] || null,
+    imageUrl: fileUrlMatch ? decodeXmlEntities(fileUrlMatch[1]) : null,
+    thumbUrl: thumbMatch ? decodeXmlEntities(thumbMatch[1]) : null,
     author: authorMatch?.[1] || null,
     date: dateMatch?.[1] || null,
     license: licenseMatch?.[1] || null,
@@ -142,6 +165,32 @@ export interface GalleryPhoto {
 const COMMONS_SEARCH_API = 'https://commons.wikimedia.org/w/api.php';
 const GALLERY_LIMIT = 12;
 const GALLERY_TIMEOUT_MS = 8000;
+
+// Браузеры (Chrome/Firefox) не рендерят TIFF: для .tif/.tiff полный просмотр
+// подменяем рендеримым JPG-тимбом Commons (#41)
+export function isTiffTitle(title: string): boolean {
+  return /\.tiff?$/i.test(title);
+}
+
+interface CommonsImageInfoApi {
+  thumburl?: string;
+  url?: string;
+  responsiveUrls?: Record<string, string>;
+}
+
+interface CommonsSearchPage {
+  title: string;
+  imageinfo?: CommonsImageInfoApi[];
+}
+
+export function pickGalleryPhoto(page: CommonsSearchPage): GalleryPhoto | null {
+  const info = page.imageinfo?.[0];
+  if (!info?.thumburl || !info.url) return null;
+
+  const full = isTiffTitle(page.title) ? info.responsiveUrls?.['2'] || info.thumburl : info.url;
+
+  return { title: page.title, thumb: info.thumburl, full };
+}
 
 async function fetchCommonsGalleryInner(name: string): Promise<GalleryPhoto[]> {
   const params = new URLSearchParams({
@@ -172,17 +221,11 @@ async function fetchCommonsGalleryInner(name: string): Promise<GalleryPhoto[]> {
     throw new UpstreamUnavailableError(`commons search HTTP ${response.status}`);
   }
 
-  const data = (await response.json()) as {
-    query?: { pages?: { title: string; imageinfo?: { thumburl?: string; url?: string }[] }[] };
-  };
+  const data = (await response.json()) as { query?: { pages?: CommonsSearchPage[] } };
 
   return (data.query?.pages || [])
-    .map((page) => ({
-      title: page.title,
-      thumb: page.imageinfo?.[0]?.thumburl || '',
-      full: page.imageinfo?.[0]?.url || '',
-    }))
-    .filter((photo) => photo.thumb && photo.full);
+    .map(pickGalleryPhoto)
+    .filter((photo): photo is GalleryPhoto => photo !== null);
 }
 
 async function fetchCommonsGallery(name: string): Promise<GalleryPhoto[]> {
@@ -193,3 +236,13 @@ async function fetchCommonsGallery(name: string): Promise<GalleryPhoto[]> {
 export const getCommonsGallery = unstable_cache(fetchCommonsGallery, ['commons-gallery'], {
   revalidate: IMAGE_CACHE_TTL_MS / 1000,
 });
+
+// Fallback-галерея из одного главного фото, когда поиск по имени не дал результатов (#41):
+// thumb и full берём рендеримый тимб, оригинал - только для браузерно-рендаримых форматов
+export function singlePhotoGallery(image: string, data: CommonsImageInfo): GalleryPhoto[] {
+  const thumb = data.thumbUrl || data.imageUrl;
+  if (!thumb) return [];
+
+  const full = !isTiffTitle(image) && data.imageUrl ? data.imageUrl : thumb;
+  return [{ thumb, full, title: image }];
+}

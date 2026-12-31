@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
         hostname: 'upload.wikimedia.org',
       },
       {
+        // #41: тимбы Commons мигрировали на thumb.wikimedia.org (utm-параметры в imageinfo)
+        protocol: 'https',
+        hostname: 'thumb.wikimedia.org',
+      },
+      {
         protocol: 'https',
         hostname: '*.toolforge.org',
       },
@@ -64,7 +69,7 @@ async headers() {
                     "default-src 'self'",
                     "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.mapbox.com https://mc.yandex.ru https://www.googletagmanager.com https://www.vercel-insights.com",
                     "style-src 'self' 'unsafe-inline' https://*.mapbox.com",
-                    "img-src 'self' data: blob: https://*.mapbox.com https://upload.wikimedia.org https://mc.yandex.ru",
+                    "img-src 'self' data: blob: https://*.mapbox.com https://upload.wikimedia.org https://thumb.wikimedia.org https://mc.yandex.ru",
                     "connect-src 'self' https://*.mapbox.com https://api.mapbox.com https://events.mapbox.com https://*.toolforge.org https://mc.yandex.ru wss://mc.yandex.ru https://www.google-analytics.com",
                     "worker-src blob:",
                     "frame-src 'self' https://api.mapbox.com",
