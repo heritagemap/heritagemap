@@ -1,12 +1,14 @@
 /**
  * @jest-environment node
  */
+jest.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }));
 import {
   decodeXmlEntities,
   parseCommonsImageInfo,
   pickGalleryPhoto,
   singlePhotoGallery,
   isTiffTitle,
+  getOgImageUrl,
   EMPTY_IMAGE_INFO,
 } from './upstream';
 
@@ -41,9 +43,25 @@ describe('parseCommonsImageInfo', () => {
       'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Foo.tif/lossy-page1-1280px-Foo.tif.jpg?utm_source=commons&utm_campaign=imageinfo',
     );
     expect(info.date).toBe('1825');
-    // author/license рендерятся как HTML: сущности не декодируем
-    expect(info.author).toBe('&lt;bdi&gt;Sidney Hall&lt;/bdi&gt;');
+    // author/license - HTML-в-XML: декодируем один раз до dangerouslySetInnerHTML (#89)
+    expect(info.author).toBe('<bdi>Sidney Hall</bdi>');
     expect(info.license).toBe('CC-PD-Mark');
+  });
+
+  test('двойной эскейп в href: &amp;amp; -> &amp;, HTML остаётся валидным (#89)', () => {
+    const xml = [
+      '<response><file><urls><file>https://x.org/a.jpg</file></urls></file>',
+      '<date>2015-09-12 13:36:25</date>',
+      '<author>&lt;a href="https://commons.wikimedia.org/w/index.php?title=User:Kemaluk&amp;amp;action=edit&amp;amp;redlink=1" class="new"&gt;Kemal KOZBAEV&lt;/a&gt;</author>',
+      '</response><licenses><license><name>CC-BY-SA-4.0</name></license></licenses>',
+    ].join('');
+
+    const info = parseCommonsImageInfo(xml);
+
+    expect(info.author).toBe(
+      '<a href="https://commons.wikimedia.org/w/index.php?title=User:Kemaluk&amp;action=edit&amp;redlink=1" class="new">Kemal KOZBAEV</a>',
+    );
+    expect(info.date).toBe('2015-09-12 13:36:25');
   });
 
   test('returns nulls without <thumbnail> (upstream без thumbwidth)', () => {
@@ -119,6 +137,57 @@ describe('pickGalleryPhoto', () => {
     expect(
       pickGalleryPhoto({ title: 'File:Foo.pdf', imageinfo: [{ url: 'https://x.org/Foo.pdf' }] }),
     ).toBeNull();
+  });
+});
+
+describe('getOgImageUrl', () => {
+  const realFetch = global.fetch;
+  const fetchMock = jest.fn();
+
+  beforeEach(() => {
+    global.fetch = fetchMock as unknown as typeof fetch;
+  });
+
+  afterEach(() => {
+    global.fetch = realFetch;
+    fetchMock.mockReset();
+  });
+
+  const xmlWithThumb =
+    '<response><file><urls><file>https://upload.wikimedia.org/wikipedia/commons/1/1a/A.JPG</file>'
+    + '<thumbnail>https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/A.JPG/1280px-A.JPG</thumbnail>'
+    + '</urls></file></response>';
+
+  test('рендеримый тимб из commonsapi (thumbwidth)', async () => {
+    fetchMock.mockResolvedValue(new Response(xmlWithThumb, { status: 200 }));
+
+    await expect(getOgImageUrl('A.JPG')).resolves.toBe(
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/A.JPG/1280px-A.JPG',
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining('thumbwidth=1280'),
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+  });
+
+  test('без тимба -> оригинал', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('<response><file><urls><file>https://x.org/a.jpg</file></urls></file></response>', { status: 200 }),
+    );
+
+    await expect(getOgImageUrl('a.jpg')).resolves.toBe('https://x.org/a.jpg');
+  });
+
+  test('сбой апстрима -> null (метаданные не ломаются)', async () => {
+    fetchMock.mockRejectedValue(new Error('commons down'));
+
+    await expect(getOgImageUrl('a.jpg')).resolves.toBeNull();
+  });
+
+  test('нет фото -> null без фетча', async () => {
+    await expect(getOgImageUrl(undefined)).resolves.toBeNull();
+    await expect(getOgImageUrl('')).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

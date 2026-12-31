@@ -7,8 +7,7 @@ import JsonLd from '@/app/components/JsonLd';
 import { getLogger } from '@/app/lib/logger';
 import {
   getMonumentInfo,
-  getCommonsImageInfo,
-  EMPTY_IMAGE_INFO,
+  getOgImageUrl,
   MonumentNotFoundError,
 } from '@/app/lib/server/upstream';
 
@@ -29,16 +28,8 @@ export async function generateMetadata({ params }: MonumentPageProps): Promise<M
         ? `Адрес: ${info.address}`
         : 'Объект культурного наследия России';
 
-    let ogImage = EMPTY_IMAGE_INFO.thumbUrl;
-    if (info.image) {
-      try {
-        // thumbnail рендерим для любых форматов Commons (TIF оригиналом не рендерится, #41)
-        const imageData = await getCommonsImageInfo(info.image);
-        ogImage = imageData.thumbUrl || imageData.imageUrl;
-      } catch {
-        // og-картинка не критична: сбой Commons не должен ломать метаданные
-      }
-    }
+    // og:image: рендеримый тимб Commons (#97); сбой апстрима -> фолбэк ниже (#98)
+    const ogImage = await getOgImageUrl(info.image);
 
     return {
       title: info.name || 'Объект культурного наследия',
