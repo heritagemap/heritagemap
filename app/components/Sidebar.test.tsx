@@ -206,4 +206,23 @@ describe('Sidebar', () => {
 
     expect(screen.queryByRole('link', { name: 'Редактировать на Викигиде' })).not.toBeInTheDocument();
   });
+
+  test('wikivoyage edit link click reaches goal edit_object (#93)', async () => {
+    global.fetch = fetchInfo(JSON.stringify({ name: 'Goal Test' }));
+
+    const ym = jest.fn();
+    window.ym = ym;
+
+    render(
+      <Sidebar
+        id="abc123"
+        wikivoyageSource="//ru.wikivoyage.org/w/index.php?title=X&oldid=1"
+        onClose={mockClose}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('link', { name: 'Редактировать на Викигиде' }));
+
+    expect(ym).toHaveBeenCalledWith(expect.any(Number), 'reachGoal', 'edit_object');
+  });
 });
