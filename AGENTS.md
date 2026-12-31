@@ -121,6 +121,7 @@ Mapbox-токен (ротация, URL restrictions) · DNS/Cloudflare · бюд
 - YC-сборка: образ строго `linux/amd64` без attestations; standalone требует `HOSTNAME=0.0.0.0` и `PORT=8080`; лимит тела ответа 3.5MB. Подробности и логи: skill `yandex-cloud-cli` → `references/serverless.md`.
 - Локальная сеть к Toolforge/Wikimedia из РФ флапает: упавшие локально SSR-fetch/галереи - не баг кода; сверяться с продом/CI (там зелёное).
 - E2E требует реального `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` (секрет в GH).
+- Тимбы Commons раздаёт `thumb.wikimedia.org` (URL с utm-параметрами): CSP `img-src` и `images.remotePatterns` обязаны держать этот хост (#41). Для TIF Commons сам выбирает формат тимба (`lossy-page1-*.jpg` / `lossless-page1-*.png`), ширина снапится в бакеты; оригинальный `.tif` браузером не рендерится - используем `<thumbnail>` commonsapi (thumbwidth) и responsiveUrls поиска.
 
 ## Runtime Requirements
 
