@@ -119,7 +119,7 @@ export default async function MonumentPage({ info }: MonumentPageProps) {
           <PhotoGallery photos={gallery} alt={info.name || 'Фотография объекта культурного наследия'} />
 
           {imageData?.imageUrl && (
-            <div className="text-xs text-gray-400 mt-1 space-x-1">
+            <div className="text-xs text-muted mt-1 space-x-1">
               {imageData.license && (
                 <span dangerouslySetInnerHTML={{ __html: imageData.license }} />
               )}
@@ -210,9 +210,9 @@ export default async function MonumentPage({ info }: MonumentPageProps) {
             </div>
           )}
 
-          <div className="mt-8 text-xs text-gray-400">
+          <div className="mt-8 text-xs text-muted">
             Информация об объектах взята из{' '}
-            <a href={source} target="_blank" rel="noopener noreferrer" className="text-gray-400 underline">
+            <a href={source} target="_blank" rel="noopener noreferrer" className="text-muted underline">
               Викигида
             </a>
             <br />
@@ -221,7 +221,7 @@ export default async function MonumentPage({ info }: MonumentPageProps) {
               href="https://creativecommons.org/licenses/by-sa/3.0/deed.ru"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-gray-400 underline"
+              className="text-muted underline"
             >
               CC-By-SA 3.0
             </a>

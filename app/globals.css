@@ -4,6 +4,11 @@
   --background: #ffffff;
   --foreground: #171717;
 
+  /* Приглушённый текст на теме-зависимом фоне (#89): #767676 даёт 4.54:1 на белом (AA),
+     в тёмной теме заменяется на #9ca3af (7.8:1 на #0a0a0a). Для всегда-белых поверхностей
+     есть --surface-foreground (#86), этот токен - для текста на var(--background). */
+  --muted: #767676;
+
   /* Явный цвет текста белых поверхностей (#86): сайдбар и оверлеи карты остаются
      светлыми в обеих темах, тёмный --foreground из media dark на них не протекает. */
   --surface-foreground: #171717;
@@ -29,6 +34,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface-foreground: var(--surface-foreground);
+  --color-muted: var(--muted);
   --color-primary: #6c2c04;
   --color-primary-hover: #532203;
   --color-text-muted: #aaa;
@@ -40,6 +46,7 @@
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    --muted: #9ca3af;
   }
 }
 

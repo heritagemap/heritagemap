@@ -137,7 +137,7 @@ Mapbox-токен (ротация, URL restrictions) · DNS/Cloudflare · бюд
   - `/:id` — server-side fetches monument info, redirects to `/lat/:lat/lon/:lon/zoom/12/:id`
   - `/lat/:lat/lon/:lon/zoom/:zoom/:id?` — main map page (`[[...slug]]` optional catch-all)
   - `/moscow`, `/saint-petersburg`, etc. — short city redirects from `app/lib/constants/shortLinks.ts`
-- **Map page** (`app/lat/.../page.tsx`): async Server Component rendering `Map` (client) + optional `Sidebar`
+- **Map page** (`app/lat/.../page.tsx`): async Server Component rendering `Map` (client) + optional `Sidebar`; og:image/twitter при id в slug - рендеримый тимб Commons через `getOgImageUrl` (единая логика с /:id, #98), при сбое/отсутствии фото - фолбэк `/heritagemap.png`
 - **Map** (`app/components/Map.tsx`): client component using `react-map-gl/mapbox`, manual `supercluster` clustering; клик по кластеру - `fitBounds` по рамке листьев (padding 60, cap zoom 18). Слои оверлеев: единая z-шкала в `globals.css` (`--z-map-overlay` < `--z-sidebar` < `--z-toast`), новые оверлеи берут значение оттуда, точечные `z-[10000]` не заводить (#81/#83); при открытой панели класса `sidebar-open` на `<main>` сдвигает геокодер и поиск правее сайдбара
 - **Monument page** (`app/components/MonumentPage.tsx`): RSC; фото объекта и галерея собираются server-side в `app/lib/server/upstream.ts` (таймауты, `unstable_cache`, классы ошибок); `app/components/PhotoGallery.tsx` - клиентский lightbox (сетка миниатюр + фуллскрин)
 - **FullInfo** (`app/components/FullInfo.tsx`): image metadata from Commons API via DOMParser
@@ -160,7 +160,7 @@ Configured in `next.config.ts` rewrites:
 - **Tailwind v4**: CSS-first configuration in `app/globals.css` (`@import "tailwindcss"`, `@theme inline`). No `tailwind.config.js`.
 - **Path alias**: `@/*` maps to `./*` in both TypeScript and Jest.
 - **Mapbox GL import**: use `react-map-gl/mapbox` (not `react-map-gl`). Geocoder has no types; use `// @ts-expect-error`.
-- **Jest mocks** (`jest.setup.ts`): `mapbox-gl`, `@mapbox/mapbox-gl-geocoder`, `@/app/components/AlertProvider`, and `@/app/lib/logger` are auto-mocked. Unit tests rely on these mocks.
+- **Jest mocks** (`jest.setup.ts`): `mapbox-gl`, `@mapbox/mapbox-gl-geocoder`, `@/app/components/AlertProvider`, and `@/app/lib/logger` are auto-mocked (мок logger покрывает и default-, и именованный импорт). Unit tests rely on these mocks.
 - **E2E env**: Playwright tests require `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` to be set (E2E workflow sets it from secrets).
 - **Playwright**: config in `e2e/playwright.config.ts`. Runs `npm run dev` automatically. Uses `--use-gl=swiftshader`. Tests are in `e2e/tests/*.spec.ts`. Fixtures in `e2e/fixtures/`.
 - **Route Handlers и HEAD**: кэшируется только GET (`dynamic = 'force-static'` - явный opt-in), не-GET методы выполняют хендлер вживую на каждый запрос (HEAD на ISR-маршруте биллит рантайм-генерацию целиком); явно автодостраивается только `OPTIONS` (#76/#78: HEAD sitemap ~500ms → floor ~100ms с явным HEAD-хендлером). jsdom не определяет `Response` - тесты route-хендлеров с docblock `@jest-environment node`.

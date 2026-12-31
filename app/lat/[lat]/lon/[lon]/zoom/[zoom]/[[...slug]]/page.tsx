@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Map from '@/app/components/Map';
 import { RESOURCE, BASE_URL } from '@/app/lib/constants/map';
 import JsonLd from '@/app/components/JsonLd';
+import { getOgImageUrl } from '@/app/lib/server/upstream';
 import { getLogger } from '@/app/lib/logger';
 
 const logger = getLogger('MapPage');
@@ -38,6 +39,10 @@ export async function generateMetadata({ params }: MapPageProps): Promise<Metada
           ? `Адрес: ${info.address}`
           : 'Объект культурного наследия на карте России';
 
+      // og:image: рендеримый тимб Commons - та же логика, что на /:id (#97/#98);
+      // XML-прокси /_api/ru_monument_image скрейперы не рендерят. Сбой апстрима -> фолбэк ниже.
+      const ogImage = await getOgImageUrl(info.image);
+
       return {
         title,
         description,
@@ -48,17 +53,15 @@ export async function generateMetadata({ params }: MapPageProps): Promise<Metada
           title,
           description,
           url: `${BASE_URL}/lat/${lat}/lon/${lon}/zoom/${zoom}/${monumentId}`,
-          images: info.image
-            ? [{ url: `/_api/ru_monument_image?image=${info.image}` }]
+          images: ogImage
+            ? [{ url: ogImage }]
             : [{ url: '/heritagemap.png', width: 512, height: 512 }],
         },
         twitter: {
-          card: info.image ? 'summary_large_image' : 'summary',
+          card: ogImage ? 'summary_large_image' : 'summary',
           title,
           description,
-          images: info.image
-            ? [`/_api/ru_monument_image?image=${info.image}`]
-            : ['/heritagemap.png'],
+          images: ogImage ? [ogImage] : ['/heritagemap.png'],
         },
       };
     } catch {

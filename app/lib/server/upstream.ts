@@ -118,7 +118,9 @@ async function fetchCommonsImageInfoInner(image: string): Promise<CommonsImageIn
 }
 
 // commonsapi отдаёт XML: URL содержат XML-сущности (&amp; в utm-параметрах).
-// Текстовые поля (author/license) не декодируем - они рендерятся как HTML.
+// Текстовые поля (author/license/date) в XML - HTML-строка с двойным экранированием
+// (href внутри записан как &amp;amp;): один проход decodeXmlEntities даёт однократно
+// экранированный HTML для dangerouslySetInnerHTML - то же, что DOMParser-путь FullInfo (#89).
 export function decodeXmlEntities(value: string): string {
   return value
     .replace(/&lt;/g, '<')
@@ -138,9 +140,9 @@ export function parseCommonsImageInfo(text: string): CommonsImageInfo {
   return {
     imageUrl: fileUrlMatch ? decodeXmlEntities(fileUrlMatch[1]) : null,
     thumbUrl: thumbMatch ? decodeXmlEntities(thumbMatch[1]) : null,
-    author: authorMatch?.[1] || null,
-    date: dateMatch?.[1] || null,
-    license: licenseMatch?.[1] || null,
+    author: authorMatch?.[1] ? decodeXmlEntities(authorMatch[1]) : null,
+    date: dateMatch?.[1] ? decodeXmlEntities(dateMatch[1]) : null,
+    license: licenseMatch?.[1] ? decodeXmlEntities(licenseMatch[1]) : null,
   };
 }
 
@@ -155,6 +157,18 @@ export const getMonumentInfo = unstable_cache(fetchMonumentInfo, ['monument-info
 export const getCommonsImageInfo = unstable_cache(fetchCommonsImageInfo, ['commons-image'], {
   revalidate: IMAGE_CACHE_TTL_MS / 1000,
 });
+
+// og:image для карточек объекта (/:id и map-страница с id): рендеримый тимб Commons (#97),
+// фолбэк на оригинал; сбой апстрима -> null - метаданные не ломаются, страница берёт дефолт (#98)
+export async function getOgImageUrl(image?: string | null): Promise<string | null> {
+  if (!image) return null;
+  try {
+    const data = await getCommonsImageInfo(image);
+    return data.thumbUrl || data.imageUrl;
+  } catch {
+    return null;
+  }
+}
 
 export interface GalleryPhoto {
   thumb: string;
