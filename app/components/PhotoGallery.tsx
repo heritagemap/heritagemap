@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import PhotoFallback from './PhotoFallback';
 
 interface GalleryPhoto {
   thumb: string;
@@ -14,6 +15,16 @@ function cleanTitle(title: string): string {
 
 export default function PhotoGallery({ photos, alt }: { photos: GalleryPhoto[]; alt: string }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [failed, setFailed] = useState<Set<number>>(new Set());
+
+  const markFailed = useCallback((index: number) => {
+    setFailed((prev) => {
+      if (prev.has(index)) return prev;
+      const next = new Set(prev);
+      next.add(index);
+      return next;
+    });
+  }, []);
 
   const close = useCallback(() => setOpenIndex(null), []);
   const prev = useCallback(
@@ -51,13 +62,20 @@ export default function PhotoGallery({ photos, alt }: { photos: GalleryPhoto[]; 
             onClick={() => setOpenIndex(index)}
             className="focus:outline-none"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={photo.thumb}
-              alt={cleanTitle(photo.title) || alt}
-              loading="lazy"
-              className="w-full h-24 object-cover rounded cursor-zoom-in"
-            />
+            {failed.has(index) ? (
+              <div className="w-full h-24" data-testid="gallery-thumb-fallback">
+                <PhotoFallback label={cleanTitle(photo.title) || alt} />
+              </div>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={photo.thumb}
+                alt={cleanTitle(photo.title) || alt}
+                loading="lazy"
+                onError={() => markFailed(index)}
+                className="w-full h-24 object-cover rounded cursor-zoom-in"
+              />
+            )}
           </button>
         ))}
       </div>
@@ -87,13 +105,20 @@ export default function PhotoGallery({ photos, alt }: { photos: GalleryPhoto[]; 
           >
             ‹
           </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={photos[openIndex].full}
-            alt={cleanTitle(photos[openIndex].title) || alt}
-            className="max-h-full max-w-full object-contain"
-            onClick={(e) => e.stopPropagation()}
-          />
+          {failed.has(openIndex) ? (
+            <div className="w-72 h-72" data-testid="gallery-lightbox-fallback">
+              <PhotoFallback label={cleanTitle(photos[openIndex].title) || alt} />
+            </div>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={photos[openIndex].full}
+              alt={cleanTitle(photos[openIndex].title) || alt}
+              className="max-h-full max-w-full object-contain"
+              onError={() => markFailed(openIndex)}
+              onClick={(e) => e.stopPropagation()}
+            />
+          )}
           <button
             type="button"
             aria-label="Следующее фото"

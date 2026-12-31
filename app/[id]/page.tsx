@@ -29,10 +29,12 @@ export async function generateMetadata({ params }: MonumentPageProps): Promise<M
         ? `Адрес: ${info.address}`
         : 'Объект культурного наследия России';
 
-    let ogImage = EMPTY_IMAGE_INFO.imageUrl;
+    let ogImage = EMPTY_IMAGE_INFO.thumbUrl;
     if (info.image) {
       try {
-        ogImage = (await getCommonsImageInfo(info.image)).imageUrl;
+        // thumbnail рендерим для любых форматов Commons (TIF оригиналом не рендерится, #41)
+        const imageData = await getCommonsImageInfo(info.image);
+        ogImage = imageData.thumbUrl || imageData.imageUrl;
       } catch {
         // og-картинка не критична: сбой Commons не должен ломать метаданные
       }

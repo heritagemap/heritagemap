@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import PhotoFallback from './PhotoFallback';
 import { FileInterface } from '@/app/lib/interfaces/FullInfo';
 import { getLogger } from '@/app/lib/logger';
 
@@ -23,9 +24,10 @@ function parseImageXml(xmlText: string): { licenses?: string; file?: FileInterfa
 
   if (fileNode) {
     const fileUrl = fileNode.querySelector('urls > file')?.textContent || '';
+    const thumbUrl = fileNode.querySelector('urls > thumbnail')?.textContent || undefined;
     file = {
       name: fileNode.querySelector('name')?.textContent || '',
-      urls: { file: fileUrl },
+      urls: { file: fileUrl, thumbnail: thumbUrl },
       author: fileNode.querySelector('author')?.textContent || '',
       date: fileNode.querySelector('date')?.textContent || '',
     };
@@ -45,6 +47,7 @@ export default function FullInfo({ image }: FullInfoProps) {
   const [loading, setLoading] = useState(false);
   const [licenses, setLicenses] = useState<string | undefined>('');
   const [file, setFile] = useState<FileInterface | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const abortController = new AbortController();
@@ -53,11 +56,13 @@ export default function FullInfo({ image }: FullInfoProps) {
       setLoading(true);
       setLicenses('');
       setFile(undefined);
+      setFailed(false);
 
       try {
         logger.debug({ image }, 'Загрузка метаданных изображения');
 
-        const response = await fetch(IMAGE_RESOURCE + image, {
+        // thumbwidth: commonsapi отдаёт <thumbnail> с рендеримым JPG-тимбом (#41)
+        const response = await fetch(IMAGE_RESOURCE + image + '&thumbwidth=640', {
           signal: abortController.signal,
         });
 
@@ -94,13 +99,20 @@ export default function FullInfo({ image }: FullInfoProps) {
 
       {file && file.urls && (
         <>
-          <Image
-            src={file.urls.file}
-            alt={file.name || 'Фотография объекта культурного наследия'}
-            width={320}
-            height={240}
-            sizes="(max-width: 360px) 320px, 320px"
-          />
+          {failed ? (
+            <div className="w-80 h-60">
+              <PhotoFallback label={file.name || 'Фотография объекта культурного наследия'} />
+            </div>
+          ) : (
+            <Image
+              src={file.urls.thumbnail || file.urls.file}
+              alt={file.name || 'Фотография объекта культурного наследия'}
+              width={320}
+              height={240}
+              sizes="(max-width: 360px) 320px, 320px"
+              onError={() => setFailed(true)}
+            />
+          )}
 
           <div className="text-xs text-[#767676] mt-2 space-x-1">
             {licenses && (

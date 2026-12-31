@@ -2,6 +2,8 @@ export interface FileInterface {
   name: string;
   urls: {
     file: string;
+    // Рендеримый JPG-тимб (thumbwidth, #41): оригинал .tif браузером не рендерится
+    thumbnail?: string;
   };
   author: string;
   date: string;

@@ -9,8 +9,8 @@ import PhotoGallery from './PhotoGallery';
 import {
   getCommonsImageInfo,
   getCommonsGallery,
+  singlePhotoGallery,
   EMPTY_IMAGE_INFO,
-  type CommonsImageInfo,
   type GalleryPhoto,
 } from '@/app/lib/server/upstream';
 
@@ -61,13 +61,13 @@ export default async function MonumentPage({ info }: MonumentPageProps) {
   ]);
   let gallery: GalleryPhoto[] = galleryFetched;
 
-  if (gallery.length === 0 && imageData.imageUrl) {
-    gallery = [{ thumb: imageData.imageUrl, full: imageData.imageUrl, title: info.image || '' }];
+  if (gallery.length === 0 && (imageData.thumbUrl || imageData.imageUrl)) {
+    gallery = singlePhotoGallery(info.image || '', imageData);
   }
 
   return (
     <>
-      <JsonLd data={buildJsonLd(info, imageData.imageUrl)} />
+      <JsonLd data={buildJsonLd(info, imageData.thumbUrl || imageData.imageUrl)} />
       <main id="main-content" className="min-h-screen">
         <MiniMap lat={info.lat} long={info.long} name={info.name} />
 
